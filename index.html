@@ -420,6 +420,16 @@ button.plan-row:active{background:#FAFBFD}
 .preview .pv-l{flex:1}
 .note{font-size:11.5px; color:var(--ink3); line-height:1.55; margin-top:9px; letter-spacing:-.05px}
 .note b{color:var(--ink2); font-weight:650}
+.wbox{margin-top:8px; border:1px solid var(--line); border-radius:13px; padding:4px 14px}
+.wline{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; font-size:13.5px; color:var(--ink2)}
+.wline + .wline{border-top:1px solid var(--line)}
+.wline b{color:var(--ink); font-weight:700; font-size:15px}
+.wstep{display:flex; align-items:center; gap:6px; margin-top:8px}
+.wstep > .in{flex:0 0 148px; width:148px; min-width:0; padding:0 8px}
+.wstep .in-wrap{flex:1; min-width:0}
+.wstep .in-wrap .in{padding-right:32px}
+.wdel{flex:none; width:44px; height:50px; display:flex; align-items:center; justify-content:center; color:var(--ink3)}
+.wdel svg{width:18px; height:18px}
 .hr{height:1px; background:var(--line); margin:16px 0 0}
 .link-danger{display:block; width:100%; text-align:center; height:46px; color:var(--neg); font-size:13.5px; font-weight:650; margin-top:10px; border-radius:12px}
 .link-danger:active{background:#FBEEEC}
@@ -505,6 +515,9 @@ button.plan-row:active{background:#FAFBFD}
 .confirm-box .d{font-size:13px; color:var(--ink2); line-height:1.6; margin-top:8px; word-break:keep-all}
 .confirm-box .acts{display:flex; gap:8px; margin-top:18px}
 .confirm-box .acts .btn{height:46px; font-size:14.5px; border-radius:12px}
+.confirm-box .acts.col{flex-direction:column}
+.confirm-box .acts.col .btn{width:100%; flex:none}
+.link-plain{height:44px; font-size:13.5px; font-weight:650; color:var(--ink2)}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes popIn{from{opacity:0; transform:scale(.96)}to{opacity:1; transform:none}}
 
@@ -544,7 +557,14 @@ button:focus:not(:focus-visible), input:focus:not(:focus-visible){outline:none}
 
 /* ================= 유틸 ================= */
 var WD=['일','월','화','수','목','금','토'];
-var MIN_WAGE=10320;
+var MIN_WAGE=10320;                       /* 시급이 없는 예전 데이터를 읽을 때 쓰는 값. 바꾸면 지난 급여가 달라지니 그대로 둡니다 */
+/* 최저시급 표: 새 금액이 고시되면 여기에 한 줄만 더하면 됩니다 */
+var MIN_WAGES=[
+  {from:'2024-01-01',wage:9860},
+  {from:'2025-01-01',wage:10030},
+  {from:'2026-01-01',wage:10320},
+  {from:'2027-01-01',wage:10700}
+];
 var KEY='albalog_v4';
 var OLD_KEYS=['albalog_v3','albalog_pro_data_v2','albalog_data_v2','albalog_pro_data'];
 var INS_DEFAULT={p:4.75,h:3.595,c:13.1418,e:0.9};
@@ -611,6 +631,63 @@ function fmtTime(raw, prev){
   return pad2(hh)+':'+pad2(mm);
 }
 
+/* ================= 날짜별 시급 =================
+   알바 하나의 시급은 날짜에 따라 달라질 수 있습니다.
+     wage       처음 시급
+     wageSteps  [{from:'2027-01-01',wage:11500}] 그 날짜 근무부터 바뀌는 시급
+     wageType   'min' 이면 minFrom(비었으면 처음)부터 최저시급 표를 따라감, 아니면 'custom'
+   예전 데이터에는 wage 만 있고, 그때는 모든 날짜가 그 시급입니다. */
+function minWageAt(ds){
+  var w=MIN_WAGES[0].wage;
+  MIN_WAGES.forEach(function(x){ if(x.from<=ds) w=x.wage; });
+  return w;
+}
+function wageAt(job,ds){
+  if(!job) return 0;
+  ds=ds||todayStr();
+  if(job.wageType==='min' && ds>=(job.minFrom||'')) return minWageAt(ds);
+  var w=Number(job.wage)||0;
+  (job.wageSteps||[]).forEach(function(x){ if(x.from<=ds) w=x.wage; });
+  return w;
+}
+/* 알바가 지정되지 않은 기록·새 단기 기록의 기본 시급: 2026년까지는 원래 기본값 그대로 */
+function baseWageAt(ds,fallback){
+  var f=Number(fallback)||0;
+  ds=ds||todayStr();
+  return ds<'2027-01-01' ? f : Math.max(f,minWageAt(ds));
+}
+/* 시급이 바뀌는 순서대로 [{from:'',wage}, {from:날짜,wage}…]. since: 최저시급 알바를 어느 날짜부터 펼칠지 */
+function wageEntries(job,since){
+  var min=job.wageType==='min', mf=job.minFrom||'';
+  if(min && !mf){
+    var base=since||todayStr();
+    var arr=[{from:'',wage:minWageAt(base)}];
+    MIN_WAGES.forEach(function(x){ if(x.from>base) arr.push({from:x.from,wage:x.wage}); });
+    return arr;
+  }
+  var out=[{from:'',wage:Number(job.wage)||0}];
+  (job.wageSteps||[]).forEach(function(x){ if(!min || x.from<mf) out.push({from:x.from,wage:x.wage}); });
+  if(min){
+    out.push({from:mf,wage:minWageAt(mf)});
+    MIN_WAGES.forEach(function(x){ if(x.from>mf) out.push({from:x.from,wage:x.wage}); });
+  }
+  return out;
+}
+/* ds 다음에 처음으로 시급이 달라지는 날 */
+function nextWageChange(job,ds){
+  ds=ds||todayStr();
+  var cur=wageAt(job,ds), hit=null;
+  wageEntries(job,ds).forEach(function(x){ if(!hit && x.from>ds && x.wage!==cur) hit=x; });
+  return hit;
+}
+function dotDate(ds){ var p=String(ds).split('-').map(Number); return p[0]+'.'+p[1]+'.'+p[2]; }
+function minWageLine(ds){
+  ds=ds||todayStr();
+  var nx=null;
+  MIN_WAGES.forEach(function(x){ if(!nx && x.from>ds) nx=x; });
+  return ds.slice(0,4)+' 최저시급 '+comma(minWageAt(ds))+'원'+(nx?' · '+dotDate(nx.from)+'부터 '+comma(nx.wage)+'원':'');
+}
+
 /* ================= 계산 ================= */
 /* 출근~퇴근. 퇴근이 출근보다 이르거나 같으면 다음 날 퇴근으로 본다 */
 function shiftRange(start,end){
@@ -651,7 +728,7 @@ function computeShift(sh,job,wageFallback){
   if(!sh) return out;
   var r=shiftRange(sh.start,sh.end);
   if(!r) return out;
-  var wage = job ? (Number(job.wage)||0) : (Number(wageFallback)||0);
+  var wage = job ? wageAt(job,sh.date) : baseWageAt(sh.date,wageFallback);   /* 근무를 시작한 날의 시급 */
   var br=Math.min(resolveBreak(sh,job), Math.max(r.gross-30,0));
   var net=Math.max(r.gross-br,0);
   var nightGross=nightOverlapMin(r.s,r.e);
@@ -700,8 +777,8 @@ var SHORT_ID='__short__';
 var SHORT_COLOR='#8A6414';
 var SHORT_PRESETS=['쿠팡 물류','행사 스태프','일용직','대타'];
 function isShortLog(l){ return !!(l && l.short); }
-function shortDailyDefault(){
-  var w=Math.round(Number(state.settings.defaultWage)||MIN_WAGE);
+function shortDailyDefault(ds){
+  var w=Math.round(baseWageAt(ds,state.settings.defaultWage||MIN_WAGE));
   return Math.round(w*8/1000)*1000;
 }
 /* 단기 근무 1건: 일급제면 일급 그대로, 시급제면 시급·야간·휴일 */
@@ -781,19 +858,24 @@ function calcShortGroup(win){
     ded:{total:dedTotal, parts:parts, label:(labelList.join(' · ')||'공제 없음'), rate:0}
   };
 }
-function shortDraftFrom(l){
+/* ds 를 주면 새 기록: 지난 단기 시급이 그때 최저시급이었으면 그 날짜의 최저시급으로 올려 채운다 */
+function shortDraftFrom(l,ds){
+  var w=Math.round(Number(l&&l.wage)||0);
+  if(!w) w=Math.round(baseWageAt(ds,state.settings.defaultWage||MIN_WAGE));
+  else if(ds && l.date && ds>l.date && w===minWageAt(l.date)) w=minWageAt(ds);
   return {
     name:(l&&l.name)||'',
     payType:(l&&l.payType==='daily')?'daily':'hourly',
-    wage:Math.round(Number(l&&l.wage)||Number(state.settings.defaultWage)||MIN_WAGE),
-    dailyPay:Math.round(Number(l&&l.dailyPay)||0)||shortDailyDefault(),
+    wage:w,
+    dailyPay:Math.round(Number(l&&l.dailyPay)||0)||shortDailyDefault(ds),
     tax:((l&&(l.tax==='3.3'||l.tax==='ins'))?l.tax:'3.3'),
     night:!!(l&&l.night),
     holiday:!!(l&&l.holiday)
   };
 }
 
-/* 주휴수당: 주 15시간 이상이면 8시간분 (주휴일이 정산 기간 안에 있을 때) */
+/* 주휴수당: 주 15시간 이상이면 8시간분 (주휴일이 정산 기간 안에 있을 때).
+   주 중간에 시급이 바뀌면 주휴일(그 주 일요일)의 시급으로 계산한다 */
 function weeklyPay(job, shifts, win, wage){
   if(!job || !job.weekly) return 0;
   var byWeek={};
@@ -807,7 +889,7 @@ function weeklyPay(job, shifts, win, wage){
     var sun=addDays(ws,6);
     if(sun<win.start||sun>win.end) return;
     var h=byWeek[ws]/60;
-    if(h>=15) pay+=Math.min(h,40)/40*8*(Number(job.wage)||0);
+    if(h>=15) pay+=Math.min(h,40)/40*8*wageAt(job,sun);
   });
   return pay;
 }
@@ -1041,11 +1123,23 @@ function normJob(j,i){
   var endDate=/^\d{4}-\d{2}-\d{2}$/.test(String((j&&j.endDate)||''))?String(j.endDate):'';
   var schedFrom=/^\d{4}-\d{2}-\d{2}$/.test(String((j&&j.schedFrom)||''))?String(j.schedFrom):'';
   var createdAt=/^\d{4}-\d{2}-\d{2}$/.test(String((j&&j.createdAt)||''))?String(j.createdAt):'';
+  /* 날짜별 시급: 예전 데이터에는 없고, 그때는 직접 정한 시급 하나로 본다 */
+  var seen={};
+  var steps=(Array.isArray(j&&j.wageSteps)?j.wageSteps:[]).map(function(x){
+    return {from:String((x&&x.from)||''), wage:Math.round(num(x&&x.wage,0))};
+  }).filter(function(x){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(x.from) || !(x.wage>=1) || seen[x.from]) return false;
+    seen[x.from]=1; return true;
+  }).sort(function(a,b){ return a.from<b.from?-1:1; });
+  var minFrom=/^\d{4}-\d{2}-\d{2}$/.test(String((j&&j.minFrom)||''))?String(j.minFrom):'';
   return {
     id:id,
     name:String((j&&j.name)||'알바').slice(0,40),
     memo:String((j&&j.memo)||'').slice(0,80),
     wage:Math.round(num(j&&j.wage, num(j&&j.hourly, MIN_WAGE)))||MIN_WAGE,
+    wageType:(j&&j.wageType)==='min'?'min':'custom',
+    minFrom:minFrom,
+    wageSteps:steps,
     weekly:(j&&j.weekly)!==false,
     night:!!(j&&j.night),
     holiday:!!(j&&j.holiday),
@@ -1239,7 +1333,7 @@ function periodIsNow(){
 /* ---------- 알바 1개 정산 ---------- */
 function calcGroup(job, win, showPlan){
   var id=job?job.id:'';
-  var wage=job?job.wage:state.settings.defaultWage;
+  var wage=state.settings.defaultWage;      /* 알바 없는 기록용. 알바가 있으면 날짜별 시급을 쓴다 */
   var logs=state.logs.filter(function(l){
     var match = job ? (l.jobId===job.id) : (!l.short && !jobById(l.jobId));
     return match && l.date>=win.start && l.date<=win.end;
@@ -1408,7 +1502,7 @@ function viewHome(){
   h+='</div>';
   if(!hasAny){
     h+='<div class="hero-empty"><div class="t">아직 등록한 알바가 없어요</div><div class="d">알바를 등록하면 시급·주휴·야간·공제로 예상 급여를 계산해 드려요. 하루·며칠짜리는 단기 알바로 바로 남길 수 있어요.</div></div>';
-    h+='<div class="hero-meta"><b>10,320원</b><span style="color:rgba(255,255,255,.5)">2026 최저시급</span></div>';
+    h+='<div class="hero-meta"><b>'+comma(minWageAt(todayStr()))+'원</b><span style="color:rgba(255,255,255,.5)">'+todayStr().slice(0,4)+' 최저시급</span></div>';
   }else{
     h+='<div class="hero-amt" id="heroAmt" data-amt="'+t.net+'">'+won(t.net)+'</div>';
     h+='<div class="hero-sub">세전 '+won(t.gross)+' · 공제 '+won(t.ded)+'</div>';
@@ -1486,12 +1580,12 @@ function viewHome(){
     var plans=[];
     groups.forEach(function(g){
       g.planned.forEach(function(p){
-        var c=computeShift(p,g.job,g.job?g.job.wage:state.settings.defaultWage);
+        var c=computeShift(p,g.job,state.settings.defaultWage);
         plans.push({p:p, g:g, pay:Math.round(c.base+c.night+c.holiday)});
       });
     });
     plans.sort(function(a,b){ return a.p.date<b.p.date?-1:1; });
-    h+='<div class="sec"><h3>예상 근무</h3><span class="extra">'+(plans.length?plans.length+'건 · '+durLabel(plans.reduce(function(s,x){return s+computeShift(x.p,x.g.job,x.g.job?x.g.job.wage:state.settings.defaultWage).netMin;},0)):'없음')+'</span></div>';
+    h+='<div class="sec"><h3>예상 근무</h3><span class="extra">'+(plans.length?plans.length+'건 · '+durLabel(plans.reduce(function(s,x){return s+computeShift(x.p,x.g.job,state.settings.defaultWage).netMin;},0)):'없음')+'</span></div>';
     h+='<div class="card">';
     if(plans.length){
       var shown=ui.planAll?plans:plans.slice(0,5);
@@ -1800,7 +1894,9 @@ function viewJobs(){
       h+='<button class="jobcard" data-act="editJob" data-id="'+esc(j.id)+'">';
       h+='<div class="jc-head"><span class="jc-dot" style="background:'+c+'"></span><span class="jc-name">'+esc(j.name)+'</span><span class="jc-net">'+((g&&(g.logCount||g.planCount))?won(g.net):'<span style="color:var(--ink3);font-size:13px;font-weight:600">기록 없음</span>')+'</span></div>';
       if(j.memo) h+='<div class="jc-memo">'+esc(j.memo)+'</div>';
-      var bits=['시급 '+comma(j.wage)+'원'];
+      var nx=nextWageChange(j);
+      var bits=[(j.wageType==='min'?'최저시급 ':'시급 ')+comma(wageAt(j))+'원'];
+      if(nx) bits.push(dotDate(nx.from)+'부터 '+comma(nx.wage)+'원');
       if(j.weekly) bits.push('주휴');
       if(j.night) bits.push('야간');
       if(j.holiday) bits.push('휴일');
@@ -1900,20 +1996,120 @@ function confirmBox(title, text, okLabel, onOk, danger){
     if(e.target.closest('[data-ok]')){ done(); onOk&&onOk(); }
   });
 }
+/* 두 가지 중에 고르는 다이얼로그 (바깥을 누르거나 취소하면 아무것도 안 함) */
+function choiceBox(title, text, l1, f1, l2, f2){
+  var root=document.createElement('div');
+  root.className='confirm-root';
+  root.innerHTML='<div class="back" data-c="0"></div><div class="confirm-box" role="dialog" aria-modal="true"><div class="t">'+esc(title)+'</div><div class="d">'+text+'</div><div class="acts col">'
+    +'<button class="btn btn-primary" data-c="1">'+esc(l1)+'</button>'
+    +'<button class="btn btn-ghost" data-c="2">'+esc(l2)+'</button>'
+    +'<button class="link-plain" data-c="0">취소</button></div></div>';
+  document.body.appendChild(root);
+  root.addEventListener('click',function(e){
+    var b=e.target.closest('[data-c]'); if(!b) return;
+    if(root.parentNode) root.parentNode.removeChild(root);
+    var c=b.getAttribute('data-c');
+    if(c==='1') f1(); else if(c==='2') f2();
+  });
+}
 function findLog(id){ for(var i=0;i<state.logs.length;i++){ if(state.logs[i].id===id) return state.logs[i]; } return null; }
 function findPlan(id){ for(var i=0;i<state.plans.length;i++){ if(state.plans[i].id===id) return state.plans[i]; } return null; }
+
+/* ---------- 알바 시급 (날짜별) ---------- */
+function firstLogDate(jobId){
+  var f='';
+  state.logs.forEach(function(l){ if(l.jobId===jobId && (!f || l.date<f)) f=l.date; });
+  return f||todayStr();
+}
+/* 오늘 쓰이는 시급의 위치. 그 앞은 지난 시급, 뒤는 앞으로 바뀌는 시급 */
+function curEntryIdx(d){
+  if(d.curIdx===undefined){
+    var t=todayStr(); d.curIdx=0;
+    d.entries.forEach(function(x,i){ if(x.from<=t) d.curIdx=i; });
+  }
+  return d.curIdx;
+}
+function wageBoxHTML(d){
+  var t=todayStr(), h='';
+  if(d.wageType==='min'){
+    h+='<div class="wbox"><div class="wline"><span>지금</span><b>'+comma(minWageAt(t))+'원</b></div>';
+    MIN_WAGES.forEach(function(x){ if(x.from>t) h+='<div class="wline"><span>'+dotDate(x.from)+'부터</span><b>'+comma(x.wage)+'원</b></div>'; });
+    h+='</div><div class="note">날짜가 되면 새 최저시급으로 저절로 계산해요. 그 전 기록의 급여는 그대로예요.</div>';
+    return h;
+  }
+  var ci=curEntryIdx(d);
+  h+='<div class="in-wrap" style="margin-top:8px"><input class="in" id="jWage" inputmode="numeric" aria-label="지금 시급" value="'+comma(d.entries[ci].wage)+'"><span class="in-unit">원</span></div>';
+  if(ci>0){
+    h+='<div class="note">지난 시급: '+d.entries.slice(0,ci).map(function(x,i){
+      return dotDate(addDays(d.entries[i+1].from,-1))+'까지 '+comma(x.wage)+'원';
+    }).join(', ')+'</div>';
+  }
+  d.entries.forEach(function(x,i){
+    if(i<=ci) return;
+    h+='<div class="wstep"><input class="in" type="date" data-wi="'+i+'" data-wk="from" aria-label="새 시급 시작일" value="'+esc(x.from)+'">'
+      +'<div class="in-wrap"><input class="in" inputmode="numeric" data-wi="'+i+'" data-wk="wage" aria-label="새 시급" placeholder="새 시급" value="'+(x.wage?comma(x.wage):'')+'"><span class="in-unit">원</span></div>'
+      +'<button class="wdel" data-act="jobWageDel" data-id="'+i+'" aria-label="바뀌는 시급 지우기">'+svg('x')+'</button></div>';
+  });
+  h+='<button class="btn btn-ghost" style="margin-top:8px" data-act="jobWageAdd">'+svg('plus')+'바뀌는 시급 추가</button>';
+  h+='<div class="note">시작일 근무부터 새 시급으로 계산하고, 그 전 기록은 그대로 둬요. 주휴·야간수당도 그날 시급에 붙어요.<br>'+minWageLine()+'</div>';
+  return h;
+}
+function renderWageBox(){
+  var el=document.getElementById('jWageBox');
+  if(el&&ui.draft&&ui.draft.entries) el.innerHTML=wageBoxHTML(ui.draft);
+}
+/* 시트에 적힌 시급을 저장할 모양으로. 잘못 적은 곳이 있으면 err */
+function draftWage(d){
+  if(d.wageType==='min'){
+    var pj=d.id?jobById(d.id):null;
+    if(pj && pj.wageType==='min') return {wage:pj.wage,wageType:'min',minFrom:pj.minFrom||'',wageSteps:pj.wageSteps||[]};
+    return {wage:minWageAt(todayStr()),wageType:'min',minFrom:'',wageSteps:[]};
+  }
+  var ci=curEntryIdx(d), err='', seen={};
+  var steps=[];
+  d.entries.forEach(function(x,i){
+    if(!(x.wage>=1)) err=err||(i>ci?'바뀌는 시급을 확인해 주세요':'시급을 확인해 주세요');
+    if(i===0) return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(x.from)) err=err||'새 시급이 시작되는 날짜를 골라 주세요';
+    else if(seen[x.from]) err=err||'시작일이 같은 시급이 두 개 있어요';
+    else{ seen[x.from]=1; steps.push({from:x.from,wage:x.wage}); }
+  });
+  steps.sort(function(a,b){ return a.from<b.from?-1:1; });
+  return {wage:d.entries[0].wage,wageType:'custom',minFrom:'',wageSteps:steps,err:err};
+}
+/* 시급을 이렇게 바꾸면 급여가 달라지는 지난 기록(오늘 전) */
+function repricedLogs(prev,next){
+  var t=todayStr(), week={};
+  var mine=state.logs.filter(function(l){ return l.jobId===prev.id && l.date<t; });
+  mine.forEach(function(l){ var k=weekStartOf(l.date); week[k]=(week[k]||0)+computeShift(l,prev).netMin; });
+  return mine.filter(function(l){
+    if(wageAt(prev,l.date)!==wageAt(next,l.date)) return true;
+    var ws=weekStartOf(l.date), sun=addDays(ws,6);       /* 근무일 시급은 같아도 그 주 주휴수당이 달라지는 경우 */
+    return next.weekly && week[ws]>=900 && sun<t && wageAt(prev,sun)!==wageAt(next,sun);
+  }).sort(function(a,b){ return a.date<b.date?-1:1; });
+}
+/* 어제까지는 예전 시급, 오늘부터 새 시급 */
+function wageFromToday(prev,next){
+  var t=todayStr();
+  var list=wageEntries(prev,firstLogDate(prev.id)).filter(function(x){ return x.from<t; });
+  var out={wage:list[0].wage, wageType:next.wageType, minFrom:'', wageSteps:list.slice(1)};
+  if(next.wageType==='min'){ out.minFrom=t; return out; }
+  out.wageSteps.push({from:t,wage:wageAt(next,t)});
+  next.wageSteps.forEach(function(x){ if(x.from>t) out.wageSteps.push(x); });
+  return out;
+}
 
 /* ---------- 알바 편집 ---------- */
 function sheetJob(id){
   var j=id?jobById(id):null;
   var d=j?{
-    id:j.id,name:j.name,memo:j.memo,wage:j.wage,weekly:j.weekly,night:j.night,holiday:j.holiday,
+    id:j.id,name:j.name,memo:j.memo,wageType:j.wageType,entries:wageEntries(j,firstLogDate(j.id)),weekly:j.weekly,night:j.night,holiday:j.holiday,
     tax:j.tax,ins:JSON.parse(JSON.stringify(j.ins)),breakType:j.breakType,breakCustom:j.breakCustom,
     mode:j.mode==='flex'?'flex':'fixed',
     weekdays:j.weekdays.slice(),startTime:j.startTime,endTime:j.endTime,
     defaultStart:j.defaultStart||'',defaultEnd:j.defaultEnd||'',payday:j.payday
   }:{
-    id:'',name:'',memo:'',wage:MIN_WAGE,weekly:true,night:false,holiday:false,
+    id:'',name:'',memo:'',wageType:'min',entries:[{from:'',wage:minWageAt(todayStr())}],weekly:true,night:false,holiday:false,
     tax:'none',ins:JSON.parse(JSON.stringify(INS_DEFAULT)),breakType:'none',breakCustom:60,
     mode:'fixed',weekdays:[],startTime:'',endTime:'',defaultStart:'',defaultEnd:'',payday:clamp(state.settings.payday||25,1,31)
   };
@@ -1921,8 +2117,10 @@ function sheetJob(id){
   var h='';
   h+='<div class="f"><div class="f-label">알바 이름<span class="req">*</span></div><input class="in" id="jName" maxlength="40" placeholder="예) 세종 맥도날드 야간" value="'+esc(d.name)+'"></div>';
   h+='<div class="f"><div class="f-label">메모 <span class="hint">선택</span></div><input class="in" id="jMemo" maxlength="80" placeholder="근무 시간대·담당 업무 등" value="'+esc(d.memo)+'"></div>';
-  h+='<div class="f"><div class="f-label">시급</div><div class="in-wrap"><input class="in" id="jWage" inputmode="numeric" value="'+comma(d.wage)+'"><span class="in-unit">원</span></div>'
-    +'<div class="note">2026 최저시급은 <b>10,320원</b>이에요. 주휴·야간수당은 이 시급에 붙습니다.</div></div>';
+  h+='<div class="f"><div class="f-label">시급</div><div class="seg" id="jWageSeg">'
+    +'<button data-act="jobWageType" data-v="min" class="'+(d.wageType==='min'?'on':'')+'">최저시급</button>'
+    +'<button data-act="jobWageType" data-v="custom" class="'+(d.wageType!=='min'?'on':'')+'">직접 정한 시급</button>'
+    +'</div><div id="jWageBox">'+wageBoxHTML(d)+'</div></div>';
   h+='<div class="f"><div class="f-label">월급 날짜</div><select class="in" id="jPayday">';
   for(var dd=1;dd<=31;dd++) h+='<option value="'+dd+'"'+(d.payday===dd?' selected':'')+'>매월 '+dd+'일'+(dd===31?' (없는 달은 말일)':'')+'</option>';
   h+='</select><div class="note">급여일 기준으로 정산하면 이 날짜에 들어오는 급여를 따로 볼 수 있어요.</div></div>';
@@ -2015,7 +2213,10 @@ function insRateLabel(ins){
 function jobPreview(){
   var d=ui.draft; if(!d) return;
   var el=document.getElementById('jPreview'); if(!el) return;
-  var wage=Math.round(num(String((document.getElementById('jWage')||{}).value||'').replace(/[^0-9]/g,''), MIN_WAGE));
+  var dw=draftWage(d), wage=wageAt(dw);
+  var nx=dw.err?null:nextWageChange(dw);
+  /* 앞으로 시급이 바뀌면 같은 근무의 새 금액도 함께 (금액은 시급에 비례) */
+  function later(amt){ return nx&&wage?'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">'+dotDate(nx.from)+'부터 '+won(Math.round(amt*nx.wage/wage))+'</span>':''; }
   var bcEl=document.getElementById('jBreakCustom');
   var bc=bcEl?Math.round(num(bcEl.value,60)):num(d.breakCustom,60);
   /* 유동 근무: 주 예상 대신 1회 근무 예상 금액 */
@@ -2027,7 +2228,7 @@ function jobPreview(){
     if(fr){
       var fc=computeShift({start:fst,end:fen,breakMin:null},{wage:wage,night:!!d.night,holiday:!!d.holiday,breakType:d.breakType,breakCustom:bc},wage);
       el.innerHTML='<div class="pv-l">유동 근무 · 1회 '+durLabel(fc.netMin)+(fc.breakMin>0?' <span style="color:var(--ink3)">· 휴게 '+fc.breakMin+'분</span>':'')+'</div><b>'+won(Math.round(fc.base+fc.night))+ (fc.holiday?'':'')
-        +'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">회당·세전</span></b>';
+        +'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">회당·세전</span>'+later(fc.base+fc.night)+'</b>';
     }else{
       el.innerHTML='<div class="pv-l">유동 근무는 날짜마다 시간이 달라요. 기본 근무 시간을 넣으면 1회 예상 금액을 보여드려요.</div>';
     }
@@ -2047,17 +2248,17 @@ function jobPreview(){
       hours=(r.gross-br)/60*wd.length;
     }
   }
-  var txt,amt;
+  var txt,amt,sub='';
   if(hours>0){
     var base=hours*wage;
     var wk=d.weekly&&hours>=15?Math.min(hours,40)/40*8*wage:0;
     txt='고정 일정 주 '+durLabel(hours*60)+(wk?' · 주휴 포함':'');
-    amt=won(Math.round(base+wk));
+    amt=won(Math.round(base+wk)); sub=later(base+wk);
   }else{
     txt='근무 요일과 시간을 넣으면 주 예상 급여를 보여드려요';
     amt='';
   }
-  el.innerHTML='<div class="pv-l">'+txt+'</div>'+(amt?'<b>'+amt+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">주 기준·세전</span></b>':'');
+  el.innerHTML='<div class="pv-l">'+txt+'</div>'+(amt?'<b>'+amt+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">주 기준·세전</span>'+sub+'</b>':'');
 }
 function readJobForm(){
   var d=ui.draft;
@@ -2070,8 +2271,8 @@ function saveJob(){
   var d=readJobForm();
   var name=(document.getElementById('jName').value||'').trim();
   if(!name){ toast('알바 이름을 넣어 주세요'); document.getElementById('jName').focus(); return; }
-  var wage=Math.round(num(String(document.getElementById('jWage').value).replace(/[^0-9]/g,''),MIN_WAGE));
-  if(!(wage>=1)){ toast('시급을 확인해 주세요'); document.getElementById('jWage').focus(); return; }
+  var dw=draftWage(d);
+  if(dw.err){ toast(dw.err); return; }
   var mode=d.mode==='flex'?'flex':'fixed';
   var st=document.getElementById('jStart').value.trim(), en=document.getElementById('jEnd').value.trim();
   var dSt=document.getElementById('jDStart').value.trim(), dEn=document.getElementById('jDEnd').value.trim();
@@ -2092,7 +2293,7 @@ function saveJob(){
     id:d.id||uid('job'),
     name:name.slice(0,40),
     memo:(document.getElementById('jMemo').value||'').trim().slice(0,80),
-    wage:wage,
+    wage:dw.wage, wageType:dw.wageType, minFrom:dw.minFrom, wageSteps:dw.wageSteps,
     weekly:!!d.weekly, night:!!d.night, holiday:!!d.holiday,
     tax:d.tax,
     ins:{p:d.ins.p,h:d.ins.h,c:d.ins.c,e:d.ins.e},
@@ -2118,6 +2319,23 @@ function saveJob(){
     && prev.startTime===job.startTime && prev.endTime===job.endTime
     && prev.defaultStart===job.defaultStart && prev.defaultEnd===job.defaultEnd;
   job.schedFrom = (prev && schedSame) ? (prev.schedFrom||'') : (prev?todayStr():addDays(todayStr(),-1));
+  /* 시급을 바꿔 지난 급여까지 달라지면, 모르는 사이에 바뀌지 않게 먼저 묻는다 */
+  var moved=prev?repricedLogs(prev,job):[];
+  if(moved.length){
+    var a=moved[0].date, b=moved[moved.length-1].date;
+    choiceBox('지난 기록은 그대로 둘까요?',
+      (a===b?dotDate(a):dotDate(a)+'~'+dotDate(b))+' 기록 '+moved.length+'건의 급여가 새 시급으로 달라져요.',
+      '그대로 두고 오늘부터 적용', function(){
+        var w=wageFromToday(prev,job);
+        job.wage=w.wage; job.wageType=w.wageType; job.minFrom=w.minFrom; job.wageSteps=w.wageSteps;
+        commitJob(job);
+      },
+      '지난 기록도 다시 계산', function(){ commitJob(job); });
+    return;
+  }
+  commitJob(job);
+}
+function commitJob(job){
   var idx=-1;
   for(var i=0;i<state.jobs.length;i++){ if(state.jobs[i].id===job.id) idx=i; }
   if(idx>=0) state.jobs[idx]=job; else state.jobs.push(job);
@@ -2220,14 +2438,14 @@ function sheetShift(id, date, jobId){
   var sd=null;
   if(short){
     /* 새 단기 기록은 마지막 단기 근무의 이름·급여 방식을 이어 쓴다 */
-    sd = l ? shortDraftFrom(l) : shortDraftFrom(lastShortLog());
+    sd = l ? shortDraftFrom(l) : shortDraftFrom(lastShortLog(),dd.date);
   }else if(!l){
     var jt=jobDefaultTimes(jobById(dd.jobId));
     if(jt.start&&jt.end&&shiftRange(jt.start,jt.end)){ dd.start=jt.start; dd.end=jt.end; }
   }
-  ui.draft={kind:'shift',id:dd.id,short:short,shortDraft:sd};
+  ui.draft={kind:'shift',id:dd.id,short:short,shortDraft:sd,date:dd.date};
   var j0=jobById(dd.jobId);
-  var s=sd||shortDraftFrom(null);
+  var s=sd||shortDraftFrom(null,dd.date);
   var h='';
 
   h+='<div class="f"><div class="f-label">알바</div><select class="in" id="sJob" data-act="shiftJobChange">'+jobOptions(short?SHORT_ID:dd.jobId, true)+'</select>';
@@ -2316,7 +2534,7 @@ function shiftPreview(){
   }
   var j=jobById((document.getElementById('sJob')||{}).value||'');
   var hol=document.getElementById('sheetBody').querySelector('.tg.on[data-act="shiftHoliday"]');
-  var c=computeShift({start:st,end:en,breakMin:br,holiday:!!hol},j,state.settings.defaultWage);
+  var c=computeShift({date:document.getElementById('sDate').value,start:st,end:en,breakMin:br,holiday:!!hol},j,state.settings.defaultWage);
   var pay=Math.round(c.base+c.night+c.holiday);
   el.innerHTML='<div class="pv-l">근무 '+durLabel(c.netMin)+(c.breakMin>0?' <span style="color:var(--ink3)">· 휴게 '+c.breakMin+'분</span>':'')+(r.next?' <span style="color:var(--ink3)">· 익일 퇴근</span>':'')+'</div><b>'+won(pay)+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">세전</span></b>';
 }
@@ -2455,7 +2673,7 @@ function planPreview(){
   var br=brEl&&brEl.value!==''?Math.max(0,Math.round(num(brEl.value,0))):null;
   var r=shiftRange(st,en);
   if(!r){ el.innerHTML='<div class="pv-l">시간을 넣으면 예상 금액을 계산해요</div>'; return; }
-  var c=computeShift({start:st,end:en,breakMin:br},j,state.settings.defaultWage);
+  var c=computeShift({date:document.getElementById('pDate').value,start:st,end:en,breakMin:br},j,state.settings.defaultWage);
   el.innerHTML='<div class="pv-l">예상 근무 '+durLabel(c.netMin)+'</div><b>'+won(Math.round(c.base+c.night+c.holiday))+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">세전</span></b>';
 }
 function savePlan(){
@@ -2502,7 +2720,7 @@ function sheetMultiPlan(){
   if(aj.length>1){
     h+='<div class="f"><div class="f-label">알바</div><select class="in" id="mJob" data-act="multiJobChange">'+jobOptions(j.id)+'</select></div>';
   }else{
-    h+='<div class="detail-row" style="padding-top:2px"><span class="k">알바</span><span class="v">'+esc(j.name)+' · 시급 '+comma(j.wage)+'원</span></div>';
+    h+='<div class="detail-row" style="padding-top:2px"><span class="k">알바</span><span class="v">'+esc(j.name)+' · 시급 '+comma(wageAt(j))+'원'+(function(){ var nx=nextWageChange(j); return nx?'<br><span style="font-weight:500;color:var(--ink3);font-size:12px">'+dotDate(nx.from)+'부터 '+comma(nx.wage)+'원</span>':''; })()+'</span></div>';
   }
   h+='<div class="f"><div class="f-label">날짜 <span class="hint">여러 날 눌러서 고르기</span></div><div id="mGrid"></div>'
     +'<div class="note">오늘 이후 날짜를 눌러 고르세요. 이미 기록이나 예정 근무가 있는 날은 회색 점으로 표시되고 건너뛰어요.</div></div>';
@@ -2562,8 +2780,13 @@ function multiPreview(){
   }
   var c=computeShift({start:st,end:en,breakMin:br},j,state.settings.defaultWage);
   var per=Math.round(c.base+c.night+c.holiday);
+  var sum=0;
+  Object.keys(ui.draft.dates).forEach(function(ds){          /* 날짜마다 그날 시급으로 */
+    var cd=computeShift({date:ds,start:st,end:en,breakMin:br},j,state.settings.defaultWage);
+    sum+=Math.round(cd.base+cd.night+cd.holiday);
+  });
   if(n){
-    el.innerHTML='<div class="pv-l">'+n+'일 · 1회 '+durLabel(c.netMin)+(r.next?' <span style="color:var(--ink3)">· 익일 퇴근</span>':'')+'</div><b>'+won(per*n)+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">세전 합계</span></b>';
+    el.innerHTML='<div class="pv-l">'+n+'일 · 1회 '+durLabel(c.netMin)+(r.next?' <span style="color:var(--ink3)">· 익일 퇴근</span>':'')+'</div><b>'+won(sum)+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">세전 합계</span></b>';
     if(btn) btn.textContent=n+'일 예정 근무 넣기';
   }else{
     el.innerHTML='<div class="pv-l">1회 '+durLabel(c.netMin)+' · 날짜를 고르면 합계를 보여드려요</div><b>'+won(per)+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">회당·세전</span></b>';
@@ -2635,7 +2858,7 @@ function sheetDay(date){
       if(!t.start||!t.end) return;
       var rr=shiftRange(t.start,t.end);
       if(!rr) return;
-      var cc=computeShift({start:t.start,end:t.end,breakMin:null},jb,state.settings.defaultWage);
+      var cc=computeShift({date:date,start:t.start,end:t.end,breakMin:null},jb,state.settings.defaultWage);
       qp.push({job:jb,start:t.start,end:t.end,next:rr.next,pay:Math.round(cc.base+cc.night+cc.holiday)});
     });
     h+='<div class="hr"></div>';
@@ -2685,7 +2908,11 @@ function sheetJobDetail(id){
   h+='<div class="hr"></div>';
   h+='<div class="card" style="border:0;padding:0">';
   if(j.archived) h+='<div class="detail-row"><span class="k">근무 상태</span><span class="v">퇴사'+(j.endDate?' '+j.endDate.replace(/-/g,'.')+'':'')+'</span></div>';
-  h+='<div class="detail-row"><span class="k">시급</span><span class="v">'+comma(j.wage)+'원</span></div>';
+  /* 이 기간에 쓰인 시급. 기간 중에 바뀌면 바뀐 날짜와 함께 보여 준다 */
+  var wTxt=comma(wageAt(j,win.start))+'원', wLast=win.start, wNext;
+  while((wNext=nextWageChange(j,wLast)) && wNext.from<=win.end){ wTxt+='<br>'+dotDate(wNext.from)+'부터 '+comma(wNext.wage)+'원'; wLast=wNext.from; }
+  h+='<div class="detail-row"><span class="k">'+(j.wageType==='min'?'시급 (최저시급)':'시급')+'</span><span class="v">'+wTxt+'</span></div>';
+  if(wNext) h+='<div class="detail-row"><span class="k">바뀌는 시급</span><span class="v">'+dotDate(wNext.from)+'부터 '+comma(wNext.wage)+'원</span></div>';
   h+='<div class="detail-row"><span class="k">근무 형태</span><span class="v">'+(j.mode==='flex'?'유동 근무':'고정 근무')+'</span></div>';
   h+='<div class="detail-row"><span class="k">'+(j.mode==='flex'?'기본 근무 시간':'고정 일정')+'</span><span class="v">'+(j.mode==='flex'?(function(){var t=jobDefaultTimes(j);return (t.start&&t.end)?(t.start+'~'+t.end):'정해 두지 않음';})():((schedLabel(j)||'없음').replace(' · 기본','')))+'</span></div>';
   h+='<div class="detail-row"><span class="k">급여일</span><span class="v">매월 '+j.payday+'일</span></div>';
@@ -2709,7 +2936,7 @@ function sheetClockIn(){
   if(act.length===1){ doClockIn(act[0].id); return; }
   var h='<div class="f"><div class="f-label">어느 알바로 출근할까요?</div>';
   act.forEach(function(j){
-    h+='<button class="jobcard" style="margin-top:8px" data-act="clockInJob" data-id="'+esc(j.id)+'"><div class="jc-head"><span class="jc-dot" style="background:'+jobColor(j.id)+'"></span><span class="jc-name">'+esc(j.name)+'</span><span class="jc-net" style="font-size:13px;color:var(--accent)">출근</span></div><div class="jc-sub"><span>'+comma(j.wage)+'원</span><span class="dotsep">·</span><span>'+esc(schedLabel(j)||'일정 없음')+'</span></div></button>';
+    h+='<button class="jobcard" style="margin-top:8px" data-act="clockInJob" data-id="'+esc(j.id)+'"><div class="jc-head"><span class="jc-dot" style="background:'+jobColor(j.id)+'"></span><span class="jc-name">'+esc(j.name)+'</span><span class="jc-net" style="font-size:13px;color:var(--accent)">출근</span></div><div class="jc-sub"><span>'+comma(wageAt(j))+'원</span><span class="dotsep">·</span><span>'+esc(schedLabel(j)||'일정 없음')+'</span></div></button>';
   });
   h+='</div>';
   openSheet('출근 기록', h, '');
@@ -2787,10 +3014,10 @@ function sheetSettings(){
   h+='</div>';
   h+='<div class="hr"></div>';
   h+='<div class="f"><div class="f-label">계산 기준</div>'
-    +'<div class="note" style="margin-top:0">· 2026 최저시급 10,320원<br>· 주휴수당: 주 15시간 이상이면 8시간분(주 40시간 기준)<br>· 야간수당: 22:00~06:00 시급의 0.5배 추가<br>· 휴일근로: 8시간까지 0.5배 추가, 초과분 1배 추가<br>· 4대보험: 2026년 근로자 부담(국민연금 4.75%·건강보험 3.595%·장기요양·고용보험 0.9%)<br>· 3.3%: 소득세 3% + 지방소득세 0.3%<br>· 단기 알바: 시급제는 시급·야간·휴일로, 일급제는 일급 그대로 계산해요</div>'
+    +'<div class="note" style="margin-top:0">· '+minWageLine()+'<br>· 시급이 바뀌면 근무를 시작한 날의 시급으로 계산하고, 지난 기록은 그때 시급 그대로 남아요<br>· 주휴수당: 주 15시간 이상이면 8시간분(주 40시간 기준), 그 주 일요일의 시급으로 계산<br>· 야간수당: 22:00~06:00 시급의 0.5배 추가<br>· 휴일근로: 8시간까지 0.5배 추가, 초과분 1배 추가<br>· 4대보험: 2026년 근로자 부담(국민연금 4.75%·건강보험 3.595%·장기요양·고용보험 0.9%)<br>· 3.3%: 소득세 3% + 지방소득세 0.3%<br>· 단기 알바: 시급제는 시급·야간·휴일로, 일급제는 일급 그대로 계산해요</div>'
     +'<div class="note">실제 급여명세서와는 사업장 신고·정산 방식에 따라 차이가 날 수 있어요.</div></div>';
   h+='<button class="link-danger" data-act="resetAll">모든 데이터 지우기</button>';
-  h+='<div class="note" style="text-align:center;margin-top:6px">알바로그 v4.5 · tarrypotter</div>';
+  h+='<div class="note" style="text-align:center;margin-top:6px">알바로그 v4.6 · tarrypotter</div>';
   openSheet('설정', h, '');
 }
 function exportData(){
@@ -2865,6 +3092,26 @@ function act(name, id, el){
       el.classList.toggle('on', arr.indexOf(i)>=0);
       el.setAttribute('aria-pressed', arr.indexOf(i)>=0?'true':'false');
       jobPreview(); break;
+    }
+    case 'jobWageType': {
+      if(!ui.draft) break;
+      ui.draft.wageType=el.getAttribute('data-v')==='min'?'min':'custom';
+      var segw=document.getElementById('jWageSeg');
+      if(segw) Array.prototype.forEach.call(segw.children,function(b){ b.classList.toggle('on', b.getAttribute('data-v')===ui.draft.wageType); });
+      renderWageBox(); jobPreview(); break;
+    }
+    case 'jobWageAdd': {
+      if(!ui.draft) break;
+      curEntryIdx(ui.draft);
+      var ny=(new Date().getFullYear()+1)+'-01-01';       /* 시급은 보통 새해에 바뀌니 다음 1월 1일로 채워 둔다 */
+      if(ui.draft.entries.some(function(x){ return x.from===ny; })) ny='';
+      ui.draft.entries.push({from:ny,wage:0});
+      renderWageBox(); jobPreview(); break;
+    }
+    case 'jobWageDel': {
+      if(!ui.draft) break;
+      ui.draft.entries.splice(Number(id),1);
+      renderWageBox(); jobPreview(); break;
     }
     case 'jobMode': {
       if(!ui.draft) break;
@@ -3042,6 +3289,20 @@ document.addEventListener('change', function(e){
     state.settings.payday=clamp(parseInt(t.value,10)||25,1,31); save();
     return;
   }
+  if(t.getAttribute('data-wk')==='from'){
+    if(ui.draft&&ui.draft.entries){ ui.draft.entries[Number(t.getAttribute('data-wi'))].from=t.value; jobPreview(); }
+    return;
+  }
+  if(t.id==='pDate'){ planPreview(); return; }
+  if(t.id==='sDate'){
+    /* 새 단기 기록: 채워 둔 기본 시급 그대로면 고른 날짜의 기본 시급으로 바꿔 준다 */
+    if(isShortSheet() && !ui.draft.id && t.value){
+      var swEl=document.getElementById('sSWage');
+      if(swEl && readShortSheet().wage===baseWageAt(ui.draft.date,state.settings.defaultWage)) swEl.value=comma(baseWageAt(t.value,state.settings.defaultWage));
+    }
+    if(ui.draft && t.value) ui.draft.date=t.value;
+    shiftPreview(); return;
+  }
   if(t.id==='sJob'){
     var isShort=t.value===SHORT_ID;
     var j=isShort?null:jobById(t.value);
@@ -3051,7 +3312,7 @@ document.addEventListener('change', function(e){
     if(row) row.style.display=(!isShort&&j&&j.holiday)?'flex':'none';
     if(ui.draft&&ui.draft.kind==='shift'){
       ui.draft.short=isShort;
-      if(isShort&&!ui.draft.shortDraft) ui.draft.shortDraft=shortDraftFrom(lastShortLog());
+      if(isShort&&!ui.draft.shortDraft) ui.draft.shortDraft=shortDraftFrom(lastShortLog(),(document.getElementById('sDate')||{}).value||todayStr());
       showShortBlocks(isShort);
       var titleEl=document.getElementById('sheetTitle');
       if(isShort){
@@ -3114,12 +3375,19 @@ document.addEventListener('focusin', function(e){
 });
 document.addEventListener('input', function(e){
   var el=e.target, id=el.id;
-  if(id==='jWage'){ var d2=el.value.replace(/[^0-9]/g,''); if(d2!==el.value) el.value=d2; }
+  if(id==='jWage'||el.getAttribute('data-wk')==='wage'){
+    var d2=el.value.replace(/[^0-9]/g,''); if(d2!==el.value) el.value=d2;
+    if(ui.draft&&ui.draft.entries){
+      ui.draft.entries[id==='jWage'?curEntryIdx(ui.draft):Number(el.getAttribute('data-wi'))].wage=Math.round(num(d2,0));
+      jobPreview();
+    }
+    return;
+  }
   if(id==='sStart'||id==='sEnd'||id==='sBreak'){ shiftPreview(); return; }
   if(id==='sSWage'||id==='sSDaily'){ var sdg=el.value.replace(/[^0-9]/g,''); if(sdg!==el.value) el.value=sdg; shiftPreview(); return; }
   if(id==='pStart'||id==='pEnd'||id==='pBreak'){ planPreview(); return; }
   if(id==='mStart'||id==='mEnd'||id==='mBreak'){ multiPreview(); return; }
-  if(id==='jWage'||id==='jStart'||id==='jEnd'||id==='jDStart'||id==='jDEnd'||id==='jBreakCustom'){ jobPreview(); return; }
+  if(id==='jStart'||id==='jEnd'||id==='jDStart'||id==='jDEnd'||id==='jBreakCustom'){ jobPreview(); return; }
   if(id==='jInsP'||id==='jInsH'||id==='jInsC'||id==='jInsE'){
     if(!ui.draft) return;
     var k=el.getAttribute('data-ins');
@@ -3140,10 +3408,12 @@ document.addEventListener('focusout', function(e){
   }
   if(id==='jWage'){
     var digits=String(el.value).replace(/[^0-9]/g,'');
-    var n=Math.round(num(digits,MIN_WAGE));
-    if(n<1) n=MIN_WAGE;
-    el.value=comma(n);
+    el.value=digits?comma(num(digits,0)):'';
     jobPreview();
+  }
+  if(el.getAttribute&&el.getAttribute('data-wk')==='wage'){
+    var dg=String(el.value).replace(/[^0-9]/g,'');
+    el.value=dg?comma(num(dg,0)):'';
   }
   if(id==='sSWage'||id==='sSDaily'){
     var sdg2=String(el.value).replace(/[^0-9]/g,'');

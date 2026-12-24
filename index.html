@@ -875,12 +875,15 @@ function shortDraftFrom(l,ds){
 }
 
 /* 주휴수당: 주 15시간 이상이면 8시간분 (주휴일이 정산 기간 안에 있을 때).
+   두 기간에 걸친 주는 앞 기간 근무까지 합쳐 세고, 일요일이 있는 기간에 한 번만 넣는다.
+   그 일요일 전에 퇴사한 알바는 앞 기간 근무를 끌어오지 않는다.
    주 중간에 시급이 바뀌면 주휴일(그 주 일요일)의 시급으로 계산한다 */
 function weeklyPay(job, shifts, win, wage){
   if(!job || !job.weekly) return 0;
   var byWeek={};
   (shifts||[]).forEach(function(sh){
     var ws=weekStartOf(sh.date);
+    if(sh.date<win.start && job.archived && job.endDate && job.endDate<addDays(ws,6)) return;
     if(!byWeek[ws]) byWeek[ws]=0;
     byWeek[ws]+=computeShift(sh,job,wage).netMin;
   });
@@ -1334,21 +1337,24 @@ function periodIsNow(){
 function calcGroup(job, win, showPlan){
   var id=job?job.id:'';
   var wage=state.settings.defaultWage;      /* 알바 없는 기록용. 알바가 있으면 날짜별 시급을 쓴다 */
+  /* 첫 주가 앞 기간에서 시작했으면 그때 근무도 읽는다. 주휴수당의 주 근무 시간을 셀 때만 쓴다 */
+  var lo=addDays(win.start,-6);
+  function inWin(x){ return x.date>=win.start; }
   var logs=state.logs.filter(function(l){
     var match = job ? (l.jobId===job.id) : (!l.short && !jobById(l.jobId));
-    return match && l.date>=win.start && l.date<=win.end;
+    return match && l.date>=lo && l.date<=win.end;
   });
   var shifts=logs.map(function(l){ return {date:l.date,start:l.start,end:l.end,breakMin:l.breakMin,holiday:!!l.holiday}; });
   var planned=[];
   if(showPlan && job && !job.archived){
     state.plans.forEach(function(p){
       if((p.jobId||'')!==id) return;
-      if(p.date<win.start||p.date>win.end) return;
+      if(p.date<lo||p.date>win.end) return;
       if(logs.some(function(l){return l.date===p.date;})) return;
       planned.push({id:p.id,date:p.date,start:p.start,end:p.end,breakMin:p.breakMin,holiday:!!p.holiday,manual:true});
     });
     if(job.mode!=='flex' && job.weekdays.length && job.startTime && job.endTime){
-      var from = win.start>todayStr() ? win.start : todayStr();
+      var from = lo>todayStr() ? lo : todayStr();
       for(var ds=from; ds<=win.end; ds=addDays(ds,1)){
         var dow=parseYmd(ds).getDay();
         if(job.weekdays.indexOf(dow)<0) continue;
@@ -1359,6 +1365,8 @@ function calcGroup(job, win, showPlan){
     }
     planned.sort(function(a,b){ return a.date<b.date?-1:1; });
   }
+  var weekly=weeklyPay(job, shifts.concat(planned), win, wage);
+  shifts=shifts.filter(inWin); planned=planned.filter(inWin);      /* 나머지는 이 기간 근무만 */
   var base=0,night=0,holiday=0,minutes=0,planMinutes=0,logMinutes=0,nMin=0;
   var daySet={}, planDaySet={};
   var logCount=0;
@@ -1372,7 +1380,6 @@ function calcGroup(job, win, showPlan){
     base+=c.base; night+=c.night; holiday+=c.holiday; minutes+=c.netMin; planMinutes+=c.netMin;
     planDaySet[sh.date]=1;
   });
-  var weekly=weeklyPay(job, shifts.concat(planned), win, wage);
   var gross=Math.round(base+night+holiday+weekly);
   var ded=deductionOf(gross, job);
   var planPay=0;
@@ -1398,7 +1405,7 @@ function buildGroups(){
     state.jobs.forEach(function(job){
       var g=calcGroup(job, payoutWindow(job,pm.y,pm.m), showPlan);
       /* 퇴사한 알바는 그 기간에 일한 기록이 있을 때만 보여 준다 */
-      if(job.archived && !g.logCount) return;
+      if(job.archived && !g.logCount && !g.weekly) return;
       groups.push(g);
     });
     var swin=payoutWindow(null,pm.y,pm.m);
@@ -1409,7 +1416,7 @@ function buildGroups(){
     var win=monthWindow(ui.y,ui.m);
     state.jobs.forEach(function(job){
       var g2=calcGroup(job,win,showPlan);
-      if(job.archived && !g2.logCount) return;
+      if(job.archived && !g2.logCount && !g2.weekly) return;
       groups.push(g2);
     });
     if(hasOrphan) groups.push(calcGroup(null,win,showPlan));
@@ -1541,7 +1548,7 @@ function viewHome(){
       var c=jobColor(g.job.id);
       var d=g.job;
       h+='<button class="jobcard" data-act="jobDetail" data-id="'+esc(d.id)+'">';
-      h+='<div class="jc-head"><span class="jc-dot" style="background:'+c+'"></span><span class="jc-name">'+esc(d.name)+(d.archived?'<span class="badge-arch">퇴사</span>':'')+'</span><span class="jc-net">'+((g.logCount||g.planCount)?won(g.net):'<span style="color:rgba(255,255,255,.5);font-size:13px;font-weight:600">기록 없음</span>')+'</span></div>';
+      h+='<div class="jc-head"><span class="jc-dot" style="background:'+c+'"></span><span class="jc-name">'+esc(d.name)+(d.archived?'<span class="badge-arch">퇴사</span>':'')+'</span><span class="jc-net">'+((g.logCount||g.planCount||g.weekly)?won(g.net):'<span style="color:rgba(255,255,255,.5);font-size:13px;font-weight:600">기록 없음</span>')+'</span></div>';
       var bits=[];
       if(g.logCount) bits.push(g.days+'일', durLabel(g.logMinutes));
       if(g.planDays>0) bits.push('예상 '+g.planDays+'일');
@@ -1892,7 +1899,7 @@ function viewJobs(){
       var g=gmap[j.id];
       var c=jobColor(j.id);
       h+='<button class="jobcard" data-act="editJob" data-id="'+esc(j.id)+'">';
-      h+='<div class="jc-head"><span class="jc-dot" style="background:'+c+'"></span><span class="jc-name">'+esc(j.name)+'</span><span class="jc-net">'+((g&&(g.logCount||g.planCount))?won(g.net):'<span style="color:var(--ink3);font-size:13px;font-weight:600">기록 없음</span>')+'</span></div>';
+      h+='<div class="jc-head"><span class="jc-dot" style="background:'+c+'"></span><span class="jc-name">'+esc(j.name)+'</span><span class="jc-net">'+((g&&(g.logCount||g.planCount||g.weekly))?won(g.net):'<span style="color:var(--ink3);font-size:13px;font-weight:600">기록 없음</span>')+'</span></div>';
       if(j.memo) h+='<div class="jc-memo">'+esc(j.memo)+'</div>';
       var nx=nextWageChange(j);
       var bits=[(j.wageType==='min'?'최저시급 ':'시급 ')+comma(wageAt(j))+'원'];
@@ -1931,7 +1938,7 @@ function viewJobs(){
       h+='<div class="arch-list">';
       arch.forEach(function(j){
         var g=gmap[j.id];
-        var sub=(j.endDate?j.endDate.slice(2).replace(/-/g,'.')+' 퇴사':'퇴사 처리')+(g&&g.logCount?' · 이 기간 '+won(g.net):'');
+        var sub=(j.endDate?j.endDate.slice(2).replace(/-/g,'.')+' 퇴사':'퇴사 처리')+(g&&(g.logCount||g.weekly)?' · 이 기간 '+won(g.net):'');
         h+='<div class="arch-row">';
         h+='<span class="jc-dot" style="background:'+jobColor(j.id)+'"></span>';
         h+='<button class="mid" data-act="editJob" data-id="'+esc(j.id)+'"><span class="nm">'+esc(j.name)+'</span><span class="sub">'+esc(sub)+'</span></button>';
@@ -3014,7 +3021,7 @@ function sheetSettings(){
   h+='</div>';
   h+='<div class="hr"></div>';
   h+='<div class="f"><div class="f-label">계산 기준</div>'
-    +'<div class="note" style="margin-top:0">· '+minWageLine()+'<br>· 시급이 바뀌면 근무를 시작한 날의 시급으로 계산하고, 지난 기록은 그때 시급 그대로 남아요<br>· 주휴수당: 주 15시간 이상이면 8시간분(주 40시간 기준), 그 주 일요일의 시급으로 계산<br>· 야간수당: 22:00~06:00 시급의 0.5배 추가<br>· 휴일근로: 8시간까지 0.5배 추가, 초과분 1배 추가<br>· 4대보험: 2026년 근로자 부담(국민연금 4.75%·건강보험 3.595%·장기요양·고용보험 0.9%)<br>· 3.3%: 소득세 3% + 지방소득세 0.3%<br>· 단기 알바: 시급제는 시급·야간·휴일로, 일급제는 일급 그대로 계산해요</div>'
+    +'<div class="note" style="margin-top:0">· '+minWageLine()+'<br>· 시급이 바뀌면 근무를 시작한 날의 시급으로 계산하고, 지난 기록은 그때 시급 그대로 남아요<br>· 주휴수당: 주 15시간 이상이면 8시간분(주 40시간 기준), 그 주 일요일의 시급으로 계산<br>· 두 달에 걸친 주는 근무 시간을 합쳐서, 일요일이 있는 달에 주휴수당을 넣어요<br>· 야간수당: 22:00~06:00 시급의 0.5배 추가<br>· 휴일근로: 8시간까지 0.5배 추가, 초과분 1배 추가<br>· 4대보험: 2026년 근로자 부담(국민연금 4.75%·건강보험 3.595%·장기요양·고용보험 0.9%)<br>· 3.3%: 소득세 3% + 지방소득세 0.3%<br>· 단기 알바: 시급제는 시급·야간·휴일로, 일급제는 일급 그대로 계산해요</div>'
     +'<div class="note">실제 급여명세서와는 사업장 신고·정산 방식에 따라 차이가 날 수 있어요.</div></div>';
   h+='<button class="link-danger" data-act="resetAll">모든 데이터 지우기</button>';
   h+='<div class="note" style="text-align:center;margin-top:6px">알바로그 v4.6 · tarrypotter</div>';

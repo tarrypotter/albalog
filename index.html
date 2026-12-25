@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
-  --bg:#F4F6F8; --card:#FFFFFF; --ink:#121821; --ink2:#5A6473; --ink3:#8A93A0;
+  --bg:#F4F6F8; --card:#FFFFFF; --ink:#121821; --ink2:#5A6473; --ink3:#667080;
   --line:#E7EAEF; --line2:#D7DCE4; --field:#F4F6F9;
   --accent:#2A55E8; --accent-2:#1D41BC; --soft:#EDF1FE;
   --pos:#0E7A57; --neg:#B3392E; --plan:#8A6414;
@@ -57,7 +57,7 @@ a{color:var(--accent);text-decoration:none}
   display:inline-flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; letter-spacing:0;
 }
 .run-pill{
-  display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px; border-radius:999px;
+  display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 12px; border-radius:999px;
   background:#E8F6F0; color:#0B6B4C; font-size:12px; font-weight:700; letter-spacing:-.2px;
 }
 .run-pill i{width:6px; height:6px; border-radius:50%; background:#0E9B6C; display:block; animation:pulse 1.8s infinite}
@@ -82,7 +82,7 @@ main::-webkit-scrollbar{width:0;height:0}
 /* ---------- 기간 바 ---------- */
 .pbar{display:flex; align-items:center; gap:2px; margin:10px 0 0}
 .pbar .nav{
-  width:38px; height:44px; display:inline-flex; align-items:center; justify-content:center;
+  width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center;
   color:var(--ink2); border-radius:10px;
 }
 .pbar .nav svg{width:19px; height:19px}
@@ -136,7 +136,7 @@ main::-webkit-scrollbar{width:0;height:0}
 .sec{display:flex; align-items:center; gap:8px; margin:24px 2px 9px}
 .sec h3{font-size:13px; font-weight:700; color:var(--ink2); letter-spacing:-.15px; margin-right:auto}
 .sec .extra{font-size:12.5px; color:var(--ink3); font-weight:600; letter-spacing:-.1px}
-.sec .link{font-size:12.5px; font-weight:700; color:var(--accent); height:32px; padding:0 4px; display:inline-flex; align-items:center}
+.sec .link{font-size:13px; font-weight:700; color:var(--accent); height:44px; margin:-8px 0; padding:0 8px; display:inline-flex; align-items:center}
 
 /* ---------- 카드 / 행 ---------- */
 .card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:6px 16px}
@@ -144,12 +144,12 @@ main::-webkit-scrollbar{width:0;height:0}
 .amt-row{display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:9px 0; font-size:14px; letter-spacing:-.15px}
 .amt-row .k{color:var(--ink2)}
 .amt-row .v{font-weight:600; font-variant-numeric:tabular-nums}
-.amt-row .v small{font-size:11.5px; color:var(--ink3); font-weight:500; margin-left:5px}
+.amt-row .v small{font-size:12px; color:var(--ink3); font-weight:500; margin-left:5px}
 .amt-row.ded .v{color:var(--neg)}
 .amt-row.sep{border-top:1px solid var(--line); margin-top:2px; padding-top:12px}
 .amt-row.strong{font-size:15px}
 .amt-row.strong .v{font-weight:750}
-.amt-row .cap{font-size:11.5px; color:var(--ink3); font-weight:500}
+.amt-row .cap{font-size:12px; color:var(--ink3); font-weight:500}
 
 /* 알바 카드 */
 .jobcard{
@@ -162,7 +162,7 @@ main::-webkit-scrollbar{width:0;height:0}
 .jc-name{font-size:15.5px; font-weight:700; letter-spacing:-.35px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .jc-net{margin-left:auto; font-size:15px; font-weight:700; letter-spacing:-.35px; flex:none}
 .jc-sub{margin-top:7px; display:flex; flex-wrap:wrap; gap:0 8px; font-size:12.5px; color:var(--ink2); letter-spacing:-.1px}
-.jc-sub .dotsep{color:#C9CFD9}
+.jc-sub .dotsep{color:#A9B1BD}
 .jc-memo{margin-top:5px; font-size:12.5px; color:var(--ink3); letter-spacing:-.1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .jc-sched{margin-top:9px; padding-top:9px; border-top:1px solid var(--line); font-size:12px; color:var(--ink3); display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden}
 .jc-sched span{overflow:hidden; text-overflow:ellipsis}
@@ -174,11 +174,11 @@ main::-webkit-scrollbar{width:0;height:0}
 .plan-row:first-child{border-top:0}
 .plan-date{width:46px; flex:none; text-align:center}
 .plan-date .d{font-size:15px; font-weight:700; letter-spacing:-.3px}
-.plan-date .w{font-size:10.5px; color:var(--ink3); font-weight:600; margin-top:1px}
+.plan-date .w{font-size:12px; color:var(--ink3); font-weight:600; margin-top:1px}
 .plan-mid{flex:1; min-width:0}
 .plan-mid .n{font-size:14px; font-weight:600; letter-spacing:-.2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .plan-mid .t{font-size:12px; color:var(--ink2); margin-top:2px}
-.plan-mid .t .tag{color:var(--plan); font-weight:650; margin-left:5px; font-size:11.5px}
+.plan-mid .t .tag{color:var(--plan); font-weight:650; margin-left:5px; font-size:12px}
 .plan-pay{font-size:13.5px; font-weight:650; color:var(--ink2); letter-spacing:-.2px; flex:none}
 button.plan-row:active{background:#FAFBFD}
 
@@ -195,9 +195,9 @@ button.plan-row:active{background:#FAFBFD}
 .ack-ic svg{width:17px; height:17px}
 .ack-tx{flex:1; min-width:0}
 .ack-t{font-size:14px; font-weight:750; letter-spacing:-.3px; color:#15224B; line-height:1.35}
-.ack-d{font-size:11.5px; color:#5D6E95; margin-top:3px; line-height:1.5; letter-spacing:-.05px; word-break:keep-all}
+.ack-d{font-size:12px; color:#5D6E95; margin-top:3px; line-height:1.5; letter-spacing:-.05px; word-break:keep-all}
 .ack-x{
-  width:32px; height:32px; flex:none; margin:-5px -6px 0 0; border-radius:9px;
+  width:44px; height:44px; flex:none; margin:-11px -12px 0 0; border-radius:12px;
   display:inline-flex; align-items:center; justify-content:center; color:#8391B3;
 }
 .ack-x:active{background:#E3EAFB}
@@ -206,14 +206,14 @@ button.plan-row:active{background:#FAFBFD}
 .ack-row{display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:9px 0; border-bottom:1px solid #E3EAFA}
 .ack-row:active{opacity:.6}
 .ack-row .d{width:60px; flex:none; font-size:12.5px; font-weight:700; color:#33436B; letter-spacing:-.2px; white-space:nowrap}
-.ack-row .d small{font-size:10.5px; font-weight:650; color:#7C8AAE; margin-left:4px}
+.ack-row .d small{font-size:12px; font-weight:650; color:#5D6E95; margin-left:4px}
 .ack-row .m{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
 .ack-row .n{font-size:13px; font-weight:650; color:var(--ink); letter-spacing:-.2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .ack-row .n .badge-arch{background:#E4EAF8}
-.ack-row .t{font-size:11px; color:#5D6E95; letter-spacing:-.05px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ack-row .t{font-size:12px; color:#5D6E95; letter-spacing:-.05px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .ack-row .go{width:15px; height:15px; flex:none; color:#93A1C2; display:inline-flex; align-items:center; justify-content:center}
 .ack-row .go svg{width:15px; height:15px}
-.ack-more{font-size:11px; color:#7C8AAE; padding:8px 0 2px; letter-spacing:-.05px}
+.ack-more{font-size:12px; color:#5D6E95; padding:8px 0 2px; letter-spacing:-.05px}
 .ack-ok{
   width:100%; height:44px; margin-top:11px; border-radius:12px; background:var(--accent); color:#fff;
   font-size:14px; font-weight:700; letter-spacing:-.2px; display:inline-flex; align-items:center; justify-content:center; gap:6px;
@@ -271,11 +271,11 @@ button.plan-row:active{background:#FAFBFD}
 .cal-card{background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:10px 8px 8px; margin-top:12px}
 .cal-top{display:flex; align-items:center; padding:0 6px 4px}
 .cal-top .lbl{font-size:14.5px; font-weight:700; letter-spacing:-.3px; flex:1; padding-left:2px}
-.cal-top .nav{width:36px; height:44px; display:inline-flex; align-items:center; justify-content:center; color:var(--ink2); border-radius:10px}
+.cal-top .nav{width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; color:var(--ink2); border-radius:10px}
 .cal-top .nav svg{width:18px; height:18px}
 .cal-top .nav:active{background:var(--line)}
 .cal{display:grid; grid-template-columns:repeat(7,1fr)}
-.cal .dow{height:26px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--ink3); letter-spacing:0}
+.cal .dow{height:26px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--ink3); letter-spacing:0}
 .cal .dow.sun{color:#BE5B50}
 .cal .dow.sat{color:#4C6FC0}
 .cal .cell{
@@ -283,7 +283,7 @@ button.plan-row:active{background:#FAFBFD}
   border-radius:12px; background:transparent; border:0; padding:0; position:relative; transition:background .14s;
 }
 .cal .cell .n{font-size:13.5px; font-weight:600; color:var(--ink); line-height:1; letter-spacing:-.2px}
-.cal .cell.out .n{color:#C6CCD6; font-weight:500}
+.cal .cell.out .n{color:#A3ACB9; font-weight:500}
 .cal .cell.sun .n{color:#BE5B50}
 .cal .cell.out.sun .n{color:#DFC3C0}
 .cal .cell.today{box-shadow:inset 0 0 0 1.5px var(--accent)}
@@ -292,14 +292,14 @@ button.plan-row:active{background:#FAFBFD}
 .cal .dots{display:flex; gap:2.5px; align-items:center; height:5px}
 .cal .dots i{width:5px; height:5px; border-radius:50%; display:block}
 .cal .dots i.plan{background:#fff !important; box-shadow:inset 0 0 0 1.3px #B9C0CC}
-.cal .tot{font-size:9px; font-weight:700; color:var(--ink3); line-height:1; letter-spacing:-.2px}
+.cal .tot{font-size:10.5px; font-weight:700; color:var(--ink3); line-height:1; letter-spacing:-.2px}
 /* 여러 날 고르기 */
 .mg-top{display:flex; align-items:center; gap:2px; margin:0 0 2px}
 .mg-top .lbl{flex:1; text-align:center; font-size:13px; font-weight:700; letter-spacing:-.2px}
-.mg-top .nav{width:34px; height:38px; display:inline-flex; align-items:center; justify-content:center; color:var(--ink2); border-radius:9px}
+.mg-top .nav{width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; color:var(--ink2); border-radius:9px}
 .mg-top .nav svg{width:17px; height:17px}
 .mg-top .nav:active{background:var(--line)}
-.cal-top .mgbtn{height:30px; padding:0 11px; margin-right:6px; border-radius:999px; background:var(--soft); color:var(--accent-2); font-size:11.5px; font-weight:700; letter-spacing:-.1px; display:inline-flex; align-items:center; flex:none}
+.cal-top .mgbtn{height:36px; padding:0 13px; margin-right:6px; border-radius:999px; background:var(--soft); color:var(--accent-2); font-size:12px; font-weight:700; letter-spacing:-.1px; display:inline-flex; align-items:center; flex:none}
 .cal.mg .cell{height:42px}
 .cal .cell.on{background:var(--accent); box-shadow:none}
 .cal .cell.on .n, .cal .cell.on.sun .n{color:#fff}
@@ -311,7 +311,7 @@ button.plan-row:active{background:#FAFBFD}
 .qplan .dot{width:7px; height:7px; border-radius:2.5px; flex:none; align-self:flex-start; margin-top:6px}
 .qplan .qmid{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
 .qplan .qn{font-size:13.5px; font-weight:650; letter-spacing:-.2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.qplan .qt{font-size:11.5px; color:var(--ink2); letter-spacing:-.1px}
+.qplan .qt{font-size:12px; color:var(--ink2); letter-spacing:-.1px}
 .qplan .qp{font-size:13px; font-weight:700; color:var(--accent-2); flex:none; letter-spacing:-.2px}
 .qplan .qi{width:18px; height:18px; flex:none; color:var(--accent); display:inline-flex; align-items:center; justify-content:center}
 .qplan .qi svg{width:16px; height:16px}
@@ -322,7 +322,7 @@ button.plan-row:active{background:#FAFBFD}
 .rec:active{opacity:.6}
 .rec .rd{width:42px; flex:none; text-align:center}
 .rec .rd .dd{font-size:16.5px; font-weight:750; letter-spacing:-.5px; line-height:1.1}
-.rec .rd .ww{font-size:10.5px; color:var(--ink3); font-weight:600; margin-top:2px}
+.rec .rd .ww{font-size:12px; color:var(--ink3); font-weight:600; margin-top:2px}
 .rec .mid{flex:1; min-width:0}
 .rec .nm{font-size:14px; font-weight:650; letter-spacing:-.2px; display:flex; align-items:center; gap:6px}
 .rec .nm .dot{width:7px; height:7px; border-radius:2.5px; flex:none}
@@ -331,7 +331,7 @@ button.plan-row:active{background:#FAFBFD}
 .rec .tm .next{color:var(--ink3); margin-left:4px}
 .rec .pay{text-align:right; flex:none}
 .rec .pay .p{font-size:14px; font-weight:700; letter-spacing:-.3px}
-.rec .pay .h{font-size:11px; color:var(--ink3); margin-top:2px}
+.rec .pay .h{font-size:12px; color:var(--ink3); margin-top:2px}
 
 /* ---------- 하단 탭 (고정) ---------- */
 .tabbar{
@@ -341,7 +341,7 @@ button.plan-row:active{background:#FAFBFD}
 }
 .tabbar button{
   flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
-  color:var(--ink3); font-size:11px; font-weight:650; letter-spacing:-.1px; position:relative;
+  color:var(--ink3); font-size:12px; font-weight:650; letter-spacing:-.1px; position:relative;
 }
 .tabbar button svg{width:23px; height:23px}
 .tabbar button.on{color:var(--accent)}
@@ -376,7 +376,7 @@ button.plan-row:active{background:#FAFBFD}
 .f{margin-top:16px}
 .f:first-child{margin-top:4px}
 .f-label{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--ink2); margin-bottom:7px; letter-spacing:-.1px}
-.f-label .hint{font-weight:500; color:var(--ink3); font-size:11.5px}
+.f-label .hint{font-weight:500; color:var(--ink3); font-size:12px}
 .f-label .req{color:var(--accent)}
 .in{
   width:100%; height:50px; border-radius:13px; border:1px solid var(--line2); background:#fff;
@@ -406,7 +406,7 @@ button.plan-row:active{background:#FAFBFD}
 .trow:first-child{border-top:0}
 .trow .tx{flex:1; min-width:0}
 .trow .tt{font-size:14px; font-weight:600; letter-spacing:-.2px}
-.trow .td{font-size:11.5px; color:var(--ink3); margin-top:2px; line-height:1.45}
+.trow .td{font-size:12px; color:var(--ink3); margin-top:2px; line-height:1.45}
 .tg{width:48px; height:30px; border-radius:999px; background:#E1E6ED; position:relative; flex:none; transition:background .18s}
 .tg::before{content:""; position:absolute; inset:-8px -6px; border-radius:18px}
 .tg::after{content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(16,24,40,.22); transition:transform .18s}
@@ -418,7 +418,7 @@ button.plan-row:active{background:#FAFBFD}
 }
 .preview b{font-size:16px; font-weight:750; color:var(--ink); letter-spacing:-.4px; display:block; text-align:right}
 .preview .pv-l{flex:1}
-.note{font-size:11.5px; color:var(--ink3); line-height:1.55; margin-top:9px; letter-spacing:-.05px}
+.note{font-size:12px; color:var(--ink3); line-height:1.55; margin-top:9px; letter-spacing:-.05px}
 .note b{color:var(--ink2); font-weight:650}
 .wbox{margin-top:8px; border:1px solid var(--line); border-radius:13px; padding:4px 14px}
 .wline{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; font-size:13.5px; color:var(--ink2)}
@@ -435,24 +435,24 @@ button.plan-row:active{background:#FAFBFD}
 .link-danger:active{background:#FBEEEC}
 .mini-btn{height:36px; padding:0 13px; border-radius:10px; background:var(--soft); color:var(--accent-2); font-size:12.5px; font-weight:700; flex:none; letter-spacing:-.1px}
 .mini-btn:active{background:#DEE6FD}
-.mini-note{font-size:11.5px; color:var(--ink3); font-weight:650; flex:none; white-space:nowrap}
+.mini-note{font-size:12px; color:var(--ink3); font-weight:650; flex:none; white-space:nowrap}
 .mini-note.on{color:var(--pos)}
 
 /* 퇴사한 알바 */
 .badge-arch{
-  display:inline-flex; align-items:center; height:17px; padding:0 5px; margin-left:5px;
-  border-radius:5px; background:#EEF1F6; color:var(--ink3); font-size:10px; font-weight:700;
+  display:inline-flex; align-items:center; height:19px; padding:0 5px; margin-left:5px;
+  border-radius:5px; background:#EEF1F6; color:var(--ink3); font-size:11px; font-weight:700;
   letter-spacing:-.1px; vertical-align:1px; flex:none;
 }
 .badge-short{
-  display:inline-flex; align-items:center; height:17px; padding:0 5px; margin-left:5px;
-  border-radius:5px; background:#F8EFDC; color:#8A6414; font-size:10px; font-weight:700;
+  display:inline-flex; align-items:center; height:19px; padding:0 5px; margin-left:5px;
+  border-radius:5px; background:#F8EFDC; color:#8A6414; font-size:11px; font-weight:700;
   letter-spacing:-.1px; vertical-align:1px; flex:none;
 }
 .short-sum{display:flex; align-items:baseline; justify-content:space-between; gap:12px}
 .short-sum .k{font-size:12.5px; color:var(--ink2); letter-spacing:-.1px}
 .short-sum b{font-size:18px; font-weight:750; letter-spacing:-.5px}
-.short-rows{display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:7px; font-size:11.5px; color:var(--ink3); letter-spacing:-.05px}
+.short-rows{display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:7px; font-size:12px; color:var(--ink3); letter-spacing:-.05px}
 .short-rows b{color:var(--ink2); font-weight:650}
 .arch-toggle{
   display:flex; align-items:center; gap:7px; width:100%; margin-top:14px; padding:12px 14px;
@@ -460,7 +460,7 @@ button.plan-row:active{background:#FAFBFD}
   font-size:13px; font-weight:650; color:var(--ink2); letter-spacing:-.2px; text-align:left;
 }
 .arch-toggle:active{background:#FAFBFD}
-.arch-toggle .cnt{margin-left:auto; font-size:11.5px; color:var(--ink3); font-weight:600; flex:none}
+.arch-toggle .cnt{margin-left:auto; font-size:12px; color:var(--ink3); font-weight:600; flex:none}
 .arch-toggle svg{width:15px; height:15px; flex:none; color:var(--ink3); transition:transform .18s}
 .arch-toggle.open svg{transform:rotate(90deg)}
 .arch-list{margin-top:8px}
@@ -468,10 +468,10 @@ button.plan-row:active{background:#FAFBFD}
 .arch-row .mid{flex:1; min-width:0; text-align:left; display:block}
 .arch-row .nm{display:block; font-size:14.5px; font-weight:700; letter-spacing:-.3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .arch-row .sub{display:block; margin-top:2px; font-size:12px; color:var(--ink3); letter-spacing:-.1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.arch-row .mini{flex:none; height:33px; padding:0 10px; border-radius:9px; font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:3px; letter-spacing:-.1px}
+.arch-row .mini{flex:none; height:44px; padding:0 10px; border-radius:9px; font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:3px; letter-spacing:-.1px}
 .arch-row .mini.restore{background:var(--soft); color:var(--accent-2)}
 .arch-row .mini.restore:active{background:#DEE6FD}
-.arch-row .mini.del{background:#F4F6F9; color:var(--ink3); width:33px; padding:0}
+.arch-row .mini.del{background:#F4F6F9; color:var(--ink3); width:44px; padding:0}
 .arch-row .mini.del:active{background:#FBEEEC; color:var(--neg)}
 .arch-row .mini.del svg{width:15px; height:15px}
 .arch-state{display:flex; align-items:flex-start; gap:9px; padding:13px 14px; background:var(--field); border-radius:12px}
@@ -505,7 +505,7 @@ button.plan-row:active{background:#FAFBFD}
 .sheet-root.open ~ .toast{top:calc(env(safe-area-inset-top) + 58px); bottom:auto}
 .sheet-root.open ~ .toast.show{transform:translate(-50%,0)}
 .toast b{color:#fff}
-.toast button{color:#8FADFF; font-weight:700; font-size:13.5px; flex:none}
+.toast button{color:#8FADFF; font-weight:700; font-size:13.5px; flex:none; min-height:44px; margin:-12px -10px -12px 0; padding:0 10px}
 
 /* 확인 다이얼로그 */
 .confirm-root{position:fixed; inset:0; z-index:110; display:flex; align-items:center; justify-content:center; padding:26px}
@@ -526,8 +526,42 @@ button.plan-row:active{background:#FAFBFD}
 button:focus:not(:focus-visible), input:focus:not(:focus-visible){outline:none}
 
 @media (min-width:720px){
-  body{background:#EBEEF3}
-  #app{max-width:480px; box-shadow:0 0 0 1px rgba(18,24,33,.06), 0 30px 70px -40px rgba(18,24,33,.45)}
+  #app{max-width:640px}
+  .sheet{
+    top:50%; bottom:auto; max-width:480px; max-height:min(86dvh,820px); border-radius:22px;
+    box-shadow:0 24px 70px rgba(10,16,28,.28); transform:translate(-50%,-50%);
+  }
+  .sheet-root.open .sheet{transform:translate(-50%,-50%)}
+  .sheet-grip{display:none}
+  .sheet-head{padding-top:10px}
+  .sheet-foot{padding-bottom:16px; border-radius:0 0 22px 22px}
+}
+/* PC: 왼쪽 메뉴 + 두 칸 */
+@media (min-width:1000px){
+  #app{
+    max-width:1120px; display:grid; grid-template-columns:196px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"top top" "nav main";
+  }
+  .topbar{grid-area:top; padding:16px 20px 8px 24px}
+  main{grid-area:main; padding:0 24px 40px 12px}
+  .tabbar{
+    grid-area:nav; height:auto; flex-direction:column; gap:4px; padding:12px; border-top:0; background:none; backdrop-filter:none;
+  }
+  .tabbar button{
+    flex:none; flex-direction:row; justify-content:flex-start; gap:12px; height:48px; padding:0 14px; border-radius:13px; font-size:15px;
+  }
+  .tabbar button.on{background:var(--soft)}
+  .tabbar button .badge-dot{top:12px; right:auto; left:32px}
+  .cols{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; align-items:start}
+  .cols.one{grid-template-columns:minmax(0,560px)}
+  .cols > div:last-child > .sec:first-child{margin-top:12px}
+  .toast{bottom:28px}
+}
+@media (hover:hover) and (pointer:fine){
+  .jobcard:hover, .arch-toggle:hover{border-color:var(--line2); background:#FCFDFE}
+  .tabbar button:not(.on):hover{color:var(--ink2)}
+  .icon-btn:hover, .pbar .nav:hover, .cal-top .nav:hover{background:rgba(18,24,33,.05)}
+  .cal .cell:not(.sel):not(.on):hover{background:#F1F3F8}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.001ms !important; transition-duration:.001ms !important}
@@ -1502,6 +1536,7 @@ function viewHome(){
   h+='<div class="view">';
   h+=pbar();
   h+=autoCheckCard();
+  h+='<div class="cols'+(hasAny?'':' one')+'"><div>';
   /* 히어로 */
   h+='<section class="hero">';
   h+='<div class="hero-top"><div class="hero-label">'+heroLabel+'</div>';
@@ -1539,6 +1574,7 @@ function viewHome(){
       h+='<div class="note">야간 근무 시간은 잡혀 있지만 야간수당이 꺼져 있어요. 알바 설정(단기 기록은 기록 수정)에서 켜면 22:00~06:00에 0.5배를 더 계산해요.</div>';
     }
   }
+  h+='</div><div>';
   /* 알바별 */
   if(hasAny){
     var jcnt=groups.filter(function(g){return !!g.job;}).length;
@@ -1548,7 +1584,7 @@ function viewHome(){
       var c=jobColor(g.job.id);
       var d=g.job;
       h+='<button class="jobcard" data-act="jobDetail" data-id="'+esc(d.id)+'">';
-      h+='<div class="jc-head"><span class="jc-dot" style="background:'+c+'"></span><span class="jc-name">'+esc(d.name)+(d.archived?'<span class="badge-arch">퇴사</span>':'')+'</span><span class="jc-net">'+((g.logCount||g.planCount||g.weekly)?won(g.net):'<span style="color:rgba(255,255,255,.5);font-size:13px;font-weight:600">기록 없음</span>')+'</span></div>';
+      h+='<div class="jc-head"><span class="jc-dot" style="background:'+c+'"></span><span class="jc-name">'+esc(d.name)+(d.archived?'<span class="badge-arch">퇴사</span>':'')+'</span><span class="jc-net">'+((g.logCount||g.planCount||g.weekly)?won(g.net):'<span style="color:var(--ink3);font-size:13px;font-weight:600">기록 없음</span>')+'</span></div>';
       var bits=[];
       if(g.logCount) bits.push(g.days+'일', durLabel(g.logMinutes));
       if(g.planDays>0) bits.push('예상 '+g.planDays+'일');
@@ -1613,12 +1649,12 @@ function viewHome(){
     }
     h+='</div>';
     h+='<div class="btn-row"><button class="btn btn-ghost" data-act="newPlan">'+svg('plus')+'예정 근무 추가</button><button class="btn btn-ghost" data-act="multiPlan" aria-label="여러 날 예정 근무 넣기">'+svg('cal')+'여러 날</button></div>';
-    h+='<div class="note">'+(hasFixed?'고정 일정은 오늘 이후 날짜를 자동으로 채워요. ':'')+'유동 근무는 달력에서 날짜를 누르거나 <b>여러 날</b>로 한 번에 예정 근무를 넣어요. 퇴근 시각이 지나면 그 예상은 자동으로 근무 기록이 되고, 출근만 찍고 퇴근을 못 누른 날도 정해진 퇴근 시각에 맞춰 마무리돼요. 위 확인 카드에서 예상대로 했는지 체크할 수 있어요. 주휴수당은 실제 근무가 15시간을 넘는 주에 붙습니다.</div>';
+    h+='<div class="note">'+(hasFixed?'고정 일정은 자동으로 채워져요. ':'')+'퇴근 시각이 지나면 근무 기록으로 바뀌어요.</div>';
   }
   if(hasJobs && !showPlan){
     h+='<div class="note" style="margin:18px 2px 0">예상 근무를 빼고 실제 기록만 계산하고 있어요. 위 스위치를 켜면 남은 근무까지 더해 보여줘요.</div>';
   }
-  h+='</div>';
+  h+='</div></div></div>';
   return h;
 }
 function dedMix(groups){
@@ -1736,6 +1772,7 @@ function viewClock(){
   t.forEach(function(l){ tMin+=logCalc(l).netMin; });
   var now=new Date();
 
+  h+='<div class="cols"><div>';
   h+='<section class="clock">';
   if(!act.length && !state.running){
     var noAct=state.jobs.length>0;
@@ -1764,6 +1801,7 @@ function viewClock(){
 
   /* 달력 */
   h+=calendarHTML();
+  h+='</div><div>';
 
   /* 이 달 기록 */
   var prefix=ui.cy+'-'+pad2(ui.cm)+'-';
@@ -1791,7 +1829,7 @@ function viewClock(){
     });
   }
   h+='</div>';
-  h+='</div>';
+  h+='</div></div></div>';
   return h;
 }
 function distinctDays(logs){
@@ -1873,7 +1911,7 @@ function calendarHTML(){
     });
     var legend=state.jobs.filter(function(j){ return seenJ[j.id]; }).slice(0,4);
     if(legend.length>1 || hasShort){
-      h+='<div style="display:flex;flex-wrap:wrap;gap:10px;padding:8px 6px 2px;font-size:11.5px;color:var(--ink3)">';
+      h+='<div style="display:flex;flex-wrap:wrap;gap:10px;padding:8px 6px 2px;font-size:12px;color:var(--ink3)">';
       legend.forEach(function(j){
         h+='<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:6px;height:6px;border-radius:50%;background:'+jobColor(j.id)+';display:block"></i>'+esc(j.name)+(j.archived?' (퇴사)':'')+'</span>';
       });
@@ -1891,6 +1929,7 @@ function viewJobs(){
   var gmap={}; groups.forEach(function(g){ if(g.job) gmap[g.job.id]=g; });
   var act=activeJobs(), arch=archivedJobs();
   var h='<div class="view">';
+  h+='<div class="cols"><div>';
   h+='<div class="sec" style="margin-top:14px"><h3>내 알바</h3><span class="extra">'+act.length+'개'+(arch.length?' · 퇴사 '+arch.length:'')+(isPaydayMode()?' · 급여일 기준':'')+'</span></div>';
   if(!act.length){
     h+='<div class="card"><div class="empty"><div class="ico">'+svg('bag')+'</div><div class="t">'+(arch.length?'근무 중인 알바가 없어요':'등록된 알바가 없어요')+'</div><div class="d">'+(arch.length?'퇴사한 알바는 아래에서 다시 복구할 수 있어요. 새 알바를 등록하면 출퇴근과 급여를 다시 계산해 드려요.':'알바를 등록하면 시급·주휴·야간·공제로 급여를 계산하고 출퇴근을 기록할 수 있어요.')+'</div><div class="btn-row"><button class="btn btn-soft btn-sm" data-act="newJob">알바 추가</button></div></div></div>';
@@ -1916,6 +1955,7 @@ function viewJobs(){
     });
     h+='<div class="btn-row"><button class="btn btn-ghost" data-act="newJob">'+svg('plus')+'알바 추가</button></div>';
   }
+  h+='</div><div>';
   /* 단기 알바 — 고정 알바 목록과 섮이지 않게 아래에 따로 */
   var sg=null;
   groups.forEach(function(g){ if(g.short && g.logCount) sg=g; });
@@ -1951,7 +1991,7 @@ function viewJobs(){
     }
   }
   h+='<div class="note" style="margin:16px 2px 0">기록은 이 기기에만 저장돼요. 설정에서 JSON으로 백업하고 다른 기기에서 복원할 수 있어요.</div>';
-  h+='</div>';
+  h+='</div></div></div>';
   return h;
 }
 /* ================= 시트 ================= */
@@ -2179,7 +2219,7 @@ function sheetJob(id){
   });
   h+='</div>';
   h+='<div id="jInsWrap" style="display:'+(d.tax==='ins'?'block':'none')+'">';
-  h+='<div class="preview" style="margin-top:10px"><div class="pv-l">근로자 부담 합계<br><span style="font-size:11px;color:var(--ink3)">2026년 요율 기준</span></div><b id="jInsRate">'+insRateLabel(d.ins)+'</b></div>';
+  h+='<div class="preview" style="margin-top:10px"><div class="pv-l">근로자 부담 합계<br><span style="font-size:12px;color:var(--ink3)">2026년 요율 기준</span></div><b id="jInsRate">'+insRateLabel(d.ins)+'</b></div>';
   h+='<div class="two" style="margin-top:8px">';
   h+='<div class="in-wrap" style="flex:1"><input class="in" id="jInsP" inputmode="decimal" value="'+d.ins.p+'" data-ins="p"><span class="in-unit">%</span></div>';
   h+='<div class="in-wrap" style="flex:1"><input class="in" id="jInsH" inputmode="decimal" value="'+d.ins.h+'" data-ins="h"><span class="in-unit">%</span></div>';
@@ -2223,7 +2263,7 @@ function jobPreview(){
   var dw=draftWage(d), wage=wageAt(dw);
   var nx=dw.err?null:nextWageChange(dw);
   /* 앞으로 시급이 바뀌면 같은 근무의 새 금액도 함께 (금액은 시급에 비례) */
-  function later(amt){ return nx&&wage?'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">'+dotDate(nx.from)+'부터 '+won(Math.round(amt*nx.wage/wage))+'</span>':''; }
+  function later(amt){ return nx&&wage?'<span style="display:block;font-size:12px;color:var(--ink3);font-weight:500">'+dotDate(nx.from)+'부터 '+won(Math.round(amt*nx.wage/wage))+'</span>':''; }
   var bcEl=document.getElementById('jBreakCustom');
   var bc=bcEl?Math.round(num(bcEl.value,60)):num(d.breakCustom,60);
   /* 유동 근무: 주 예상 대신 1회 근무 예상 금액 */
@@ -2235,7 +2275,7 @@ function jobPreview(){
     if(fr){
       var fc=computeShift({start:fst,end:fen,breakMin:null},{wage:wage,night:!!d.night,holiday:!!d.holiday,breakType:d.breakType,breakCustom:bc},wage);
       el.innerHTML='<div class="pv-l">유동 근무 · 1회 '+durLabel(fc.netMin)+(fc.breakMin>0?' <span style="color:var(--ink3)">· 휴게 '+fc.breakMin+'분</span>':'')+'</div><b>'+won(Math.round(fc.base+fc.night))+ (fc.holiday?'':'')
-        +'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">회당·세전</span>'+later(fc.base+fc.night)+'</b>';
+        +'<span style="display:block;font-size:12px;color:var(--ink3);font-weight:500">회당·세전</span>'+later(fc.base+fc.night)+'</b>';
     }else{
       el.innerHTML='<div class="pv-l">유동 근무는 날짜마다 시간이 달라요. 기본 근무 시간을 넣으면 1회 예상 금액을 보여드려요.</div>';
     }
@@ -2265,7 +2305,7 @@ function jobPreview(){
     txt='근무 요일과 시간을 넣으면 주 예상 급여를 보여드려요';
     amt='';
   }
-  el.innerHTML='<div class="pv-l">'+txt+'</div>'+(amt?'<b>'+amt+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">주 기준·세전</span>'+sub+'</b>':'');
+  el.innerHTML='<div class="pv-l">'+txt+'</div>'+(amt?'<b>'+amt+'<span style="display:block;font-size:12px;color:var(--ink3);font-weight:500">주 기준·세전</span>'+sub+'</b>':'');
 }
 function readJobForm(){
   var d=ui.draft;
@@ -2535,15 +2575,15 @@ function shiftPreview(){
     var sded=deductionOf(spay,{tax:sk.tax});
     var line='근무 '+durLabel(sc.netMin)+(sc.breakMin>0?' <span style="color:var(--ink3)">· 휴게 '+sc.breakMin+'분</span>':'')+(r.next?' <span style="color:var(--ink3)">· 익일 퇴근</span>':'');
     if(sk.payType==='daily'&&sc.wage>0) line+='<span style="color:var(--ink3)"> · 시급 환산 '+comma(Math.round(sc.wage))+'원</span>';
-    el.innerHTML='<div class="pv-l">'+line+'<br><span style="font-size:11px;color:var(--ink3)">세전 '+won(spay)+' · 공제 '+(sded.total?'-'+won(sded.total):'0원')+'</span></div>'
-      +'<b>'+won(spay-sded.total)+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">실수령</span></b>';
+    el.innerHTML='<div class="pv-l">'+line+'<br><span style="font-size:12px;color:var(--ink3)">세전 '+won(spay)+' · 공제 '+(sded.total?'-'+won(sded.total):'0원')+'</span></div>'
+      +'<b>'+won(spay-sded.total)+'<span style="display:block;font-size:12px;color:var(--ink3);font-weight:500">실수령</span></b>';
     return;
   }
   var j=jobById((document.getElementById('sJob')||{}).value||'');
   var hol=document.getElementById('sheetBody').querySelector('.tg.on[data-act="shiftHoliday"]');
   var c=computeShift({date:document.getElementById('sDate').value,start:st,end:en,breakMin:br,holiday:!!hol},j,state.settings.defaultWage);
   var pay=Math.round(c.base+c.night+c.holiday);
-  el.innerHTML='<div class="pv-l">근무 '+durLabel(c.netMin)+(c.breakMin>0?' <span style="color:var(--ink3)">· 휴게 '+c.breakMin+'분</span>':'')+(r.next?' <span style="color:var(--ink3)">· 익일 퇴근</span>':'')+'</div><b>'+won(pay)+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">세전</span></b>';
+  el.innerHTML='<div class="pv-l">근무 '+durLabel(c.netMin)+(c.breakMin>0?' <span style="color:var(--ink3)">· 휴게 '+c.breakMin+'분</span>':'')+(r.next?' <span style="color:var(--ink3)">· 익일 퇴근</span>':'')+'</div><b>'+won(pay)+'<span style="display:block;font-size:12px;color:var(--ink3);font-weight:500">세전</span></b>';
 }
 function saveShift(){
   var short=isShortSheet();
@@ -2681,7 +2721,7 @@ function planPreview(){
   var r=shiftRange(st,en);
   if(!r){ el.innerHTML='<div class="pv-l">시간을 넣으면 예상 금액을 계산해요</div>'; return; }
   var c=computeShift({date:document.getElementById('pDate').value,start:st,end:en,breakMin:br},j,state.settings.defaultWage);
-  el.innerHTML='<div class="pv-l">예상 근무 '+durLabel(c.netMin)+'</div><b>'+won(Math.round(c.base+c.night+c.holiday))+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">세전</span></b>';
+  el.innerHTML='<div class="pv-l">예상 근무 '+durLabel(c.netMin)+'</div><b>'+won(Math.round(c.base+c.night+c.holiday))+'<span style="display:block;font-size:12px;color:var(--ink3);font-weight:500">세전</span></b>';
 }
 function savePlan(){
   var jid=(document.getElementById('pJob')||{}).value||'';
@@ -2793,10 +2833,10 @@ function multiPreview(){
     sum+=Math.round(cd.base+cd.night+cd.holiday);
   });
   if(n){
-    el.innerHTML='<div class="pv-l">'+n+'일 · 1회 '+durLabel(c.netMin)+(r.next?' <span style="color:var(--ink3)">· 익일 퇴근</span>':'')+'</div><b>'+won(sum)+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">세전 합계</span></b>';
+    el.innerHTML='<div class="pv-l">'+n+'일 · 1회 '+durLabel(c.netMin)+(r.next?' <span style="color:var(--ink3)">· 익일 퇴근</span>':'')+'</div><b>'+won(sum)+'<span style="display:block;font-size:12px;color:var(--ink3);font-weight:500">세전 합계</span></b>';
     if(btn) btn.textContent=n+'일 예정 근무 넣기';
   }else{
-    el.innerHTML='<div class="pv-l">1회 '+durLabel(c.netMin)+' · 날짜를 고르면 합계를 보여드려요</div><b>'+won(per)+'<span style="display:block;font-size:11px;color:var(--ink3);font-weight:500">회당·세전</span></b>';
+    el.innerHTML='<div class="pv-l">1회 '+durLabel(c.netMin)+' · 날짜를 고르면 합계를 보여드려요</div><b>'+won(per)+'<span style="display:block;font-size:12px;color:var(--ink3);font-weight:500">회당·세전</span></b>';
     if(btn) btn.textContent='날짜를 골라 주세요';
   }
 }
@@ -3024,7 +3064,7 @@ function sheetSettings(){
     +'<div class="note" style="margin-top:0">· '+minWageLine()+'<br>· 시급이 바뀌면 근무를 시작한 날의 시급으로 계산하고, 지난 기록은 그때 시급 그대로 남아요<br>· 주휴수당: 주 15시간 이상이면 8시간분(주 40시간 기준), 그 주 일요일의 시급으로 계산<br>· 두 달에 걸친 주는 근무 시간을 합쳐서, 일요일이 있는 달에 주휴수당을 넣어요<br>· 야간수당: 22:00~06:00 시급의 0.5배 추가<br>· 휴일근로: 8시간까지 0.5배 추가, 초과분 1배 추가<br>· 4대보험: 2026년 근로자 부담(국민연금 4.75%·건강보험 3.595%·장기요양·고용보험 0.9%)<br>· 3.3%: 소득세 3% + 지방소득세 0.3%<br>· 단기 알바: 시급제는 시급·야간·휴일로, 일급제는 일급 그대로 계산해요</div>'
     +'<div class="note">실제 급여명세서와는 사업장 신고·정산 방식에 따라 차이가 날 수 있어요.</div></div>';
   h+='<button class="link-danger" data-act="resetAll">모든 데이터 지우기</button>';
-  h+='<div class="note" style="text-align:center;margin-top:6px">알바로그 v4.6 · tarrypotter</div>';
+  h+='<div class="note" style="text-align:center;margin-top:6px">알바로그 v4.7</div>';
   openSheet('설정', h, '');
 }
 function exportData(){
@@ -3491,6 +3531,44 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
 }
 
 init();
+
+/* 휴대폰 뒤로 가기: 열린 창 → 이전 화면 → 앱 밖 순서로 물러난다.
+   depth()는 지금 몇 겹 들어와 있는지, closeTop()은 맨 위 한 겹을 닫는 함수.
+   포트폴리오 같은 다른 화면 안에 끼워 열렸을 때는 바깥 쪽 뒤로 가기에 맡긴다. */
+function backNav(depth, closeTop){
+  if(window.top!==window) return function(){};
+  function lv(s){ return (s&&s.bn)|0; }
+  var n=lv(history.state), wait=0;
+  function sync(){
+    if(wait) return;
+    var d=depth();
+    if(d>n){ while(n<d) history.pushState({bn:++n},''); }
+    else if(d<n){
+      var k=n-d; n=d;
+      wait=setTimeout(function(){ wait=0; sync(); },700);
+      history.go(-k);
+    }
+  }
+  window.addEventListener('popstate',function(e){
+    n=lv(e.state);
+    if(wait){ clearTimeout(wait); wait=0; sync(); return; }
+    var g=0;
+    while(depth()>n && g++<8) closeTop();
+    sync();
+  });
+  function later(){ setTimeout(sync,0); }
+  ['click','keyup','change','submit'].forEach(function(t){ document.addEventListener(t,later,true); });
+  later();
+  return sync;
+}
+backNav(function(){
+  return (ui.tab!=='home'?1:0)+(sheetOpen()?1:0)+(document.querySelector('.confirm-root')?1:0);
+}, function(){
+  var c=document.querySelector('.confirm-root');
+  if(c) c.parentNode.removeChild(c);
+  else if(sheetOpen()) closeSheet();
+  else goTab('home');
+});
 
 })();
 </script>

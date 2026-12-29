@@ -4,8 +4,15 @@
    - 캐시 이름은 알바로그 전용 접두사(albalog-v4-)를 써서 루트 허브 캐시(twp-hub-*)와 섞이지 않습니다.
    - 화면(HTML)은 네트워크 우선 → 새 배포가 바로 뜨고, 끊기면 캐시로 엽니다.
    - 아이콘·manifest 같은 고정 자산은 캐시 우선 + 뒤에서 갱신합니다. */
-const VERSION = '4.7.0';
+const VERSION = '5.0.0';
 const CACHE = 'albalog-v4-shell-' + VERSION;
+/* 글꼴·기본 스타일(jsdelivr)은 버전이 박힌 주소라 내용이 바뀌지 않는다 → 한 번 받으면 그대로 써서 오프라인에서도 모양이 같다 */
+const LIB = 'albalog-lib-1';
+const CDN = 'https://cdn.jsdelivr.net/';
+const LIBS = [
+  CDN + 'npm/bootstrap@5.3.3/dist/css/bootstrap.min.css',
+  CDN + 'gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'
+];
 const SHELL = [
   './',
   './index.html',
@@ -25,6 +32,8 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE);
     // 하나가 실패해도 설치가 깨지지 않게 개별로 담습니다
     await Promise.all(SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => null)));
+    const lib = await caches.open(LIB);
+    await Promise.all(LIBS.map((u) => lib.match(u).then((hit) => hit || lib.add(new Request(u, { mode: 'cors' }))).catch(() => null)));
     await self.skipWaiting();
   })());
 });
@@ -62,7 +71,15 @@ self.addEventListener('fetch', (event) => {
 
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
-  // 다른 출처(폰트·부트스트랩 CDN)는 그대로 네트워크로
+  // 글꼴·기본 스타일: 저장해 둔 것 먼저
+  if (url.href.indexOf(CDN) === 0) {
+    event.respondWith(caches.open(LIB).then((lib) => lib.match(url.href).then((hit) => hit || fetch(req).then((res) => {
+      if (res && res.ok && res.type === 'cors') lib.put(url.href, res.clone()).catch(() => { });
+      return res;
+    }))));
+    return;
+  }
+  // 그 밖의 다른 출처는 그대로 네트워크로
   if (url.origin !== self.location.origin) return;
   // 알바로그 스코프 밖은 절대 가로채지 않음
   if (!inScope(url)) return;

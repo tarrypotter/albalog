@@ -4,7 +4,7 @@
    - 캐시 이름은 알바로그 전용 접두사(albalog-v4-)를 써서 루트 허브 캐시(twp-hub-*)와 섞이지 않습니다.
    - 화면(HTML)은 네트워크 우선 → 새 배포가 바로 뜨고, 끊기면 캐시로 엽니다.
    - 아이콘·manifest 같은 고정 자산은 캐시 우선 + 뒤에서 갱신합니다. */
-const VERSION = '5.0.0';
+const VERSION = '5.1.0';
 const CACHE = 'albalog-v4-shell-' + VERSION;
 /* 글꼴·기본 스타일(jsdelivr)은 버전이 박힌 주소라 내용이 바뀌지 않는다 → 한 번 받으면 그대로 써서 오프라인에서도 모양이 같다 */
 const LIB = 'albalog-lib-1';

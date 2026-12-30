@@ -118,7 +118,9 @@ main::-webkit-scrollbar{width:0;height:0}
 .pbar .nav:active{background:var(--line)}
 .pbar .nav[disabled]{opacity:.25}
 .pbar .lbl{font-size:15px; font-weight:700; letter-spacing:-.3px; padding-left:4px}
-.pbar .sub{font-size:12px; color:var(--ink3); font-weight:500; margin-left:7px; letter-spacing:-.1px}
+.pbar .lbl small{display:block; font-size:12px; color:var(--ink2); font-weight:550; letter-spacing:-.1px; margin-top:1px}
+.pbar .lbl small, .pbar .reset, .payrow .t, .mw-r .m, .mdet .t{word-break:keep-all}
+.pbar .reset{white-space:nowrap}
 .pbar .reset{margin-left:auto; font-size:12.5px; font-weight:700; color:var(--accent); height:44px; padding:0 8px; border-radius:10px}
 
 /* ---------- 히어로 ---------- */
@@ -130,6 +132,7 @@ main::-webkit-scrollbar{width:0;height:0}
 .hero-top{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:26px}
 .hero-label{font-size:13px; font-weight:650; color:rgba(255,255,255,.62); letter-spacing:-.2px}
 .hero-amt{font-size:31px; font-weight:750; letter-spacing:-1.4px; line-height:1.16; margin-top:6px}
+.hero-pay{margin-top:6px; font-size:13.5px; font-weight:650; color:#fff; letter-spacing:-.2px}
 .hero-sub{margin-top:7px; font-size:12.5px; color:rgba(255,255,255,.56); letter-spacing:-.1px}
 .hero-meta{
   display:flex; align-items:center; gap:12px; margin-top:14px; padding-top:12px;
@@ -1360,7 +1363,7 @@ function pushAutoNotice(n){
 
 /* ================= 저장 ================= */
 function emptyState(){
-  return {v:4, settings:{basis:'month',payday:25,showPlan:true,defaultWage:MIN_WAGE,lastAutoCheck:'',autoSkip:[],theme:'auto',goal:0,mwAck:'',lastBackup:''}, jobs:[], logs:[], plans:[], pays:[], running:null};
+  return {v:5, settings:{basis:'month',payday:25,termNote:false,showPlan:true,defaultWage:MIN_WAGE,lastAutoCheck:'',autoSkip:[],theme:'auto',goal:0,mwAck:'',lastBackup:''}, jobs:[], logs:[], plans:[], pays:[], running:null};
 }
 var state=emptyState();
 
@@ -1405,7 +1408,7 @@ function normJob(j,i){
     over:!!(j&&j.over),
     color:(j&&typeof j.color==='number'&&j.color>=0&&j.color<8)?Math.floor(j.color):-1,
     startDate:/^\d{4}-\d{2}-\d{2}$/.test(String((j&&j.startDate)||''))?String(j.startDate):'',
-    payTerm:['prev','this'].indexOf(j&&j.payTerm)>=0?j.payTerm:'payday',
+    payTerm:['cut','this'].indexOf(j&&j.payTerm)>=0?j.payTerm:'prev',      /* prev: 다음 달에 받음(기본), this: 그달에 받음, cut: 지난 급여일~전날치 */
     tax:tax,
     insAuto:typeof(j&&j.insAuto)==='boolean'?j.insAuto:insIsDefault(j&&j.ins),
     ins:{
@@ -1478,6 +1481,7 @@ function normalizeState(raw){
     .slice(-400);
   out.settings.theme = ['light','dark'].indexOf(st.theme)>=0?st.theme:'auto';
   out.settings.goal = clamp(Math.round(num(st.goal,0)),0,1000000000);
+  out.settings.termNote = st.termNote===true;
   out.settings.mwAck = String(st.mwAck||'').slice(0,10);
   out.settings.lastBackup = (typeof st.lastBackup==='string' && isFinite(Date.parse(st.lastBackup))) ? st.lastBackup : '';
 
@@ -1488,6 +1492,10 @@ function normalizeState(raw){
     idmap[String((j&&j.id)!==undefined?(j.id):('job_'+i))]=nj.id;
     return nj;
   });
+
+  /* v4까지는 고르지 않아도 모두 '지난 급여일~전날치'(payday)로 저장됐다. 이제 다음 달에 받는 것으로 읽고, 바뀐 것을 한 번 알린다.
+     받은 급여(pays)는 받은 달(ym)로 적혀 있어 그대로 맞는다 */
+  if(num(s.v,0)<5 && rawJobs.some(function(j){ return j && ['prev','this','cut'].indexOf(j.payTerm)<0; })) out.settings.termNote=true;
 
   out.logs = (Array.isArray(s.logs)?s.logs:[]).map(function(x){return normShift(x,idmap);}).filter(Boolean);
   out.plans = (Array.isArray(s.plans)?s.plans:[]).map(function(x){
@@ -1581,29 +1589,61 @@ function jobDefaultTimes(job){
 }
 
 /* ---------- 정산 기간 ---------- */
+/* 앞으로 가장 먼저 오는 급여일의 달. 알바마다 급여일이 달라 알바의 급여일로 고른다 */
 function nextPayoutMonth(){
-  var t=new Date();
-  var D=clamp(state.settings.payday||25,1,31);
-  var thisP=new Date(t.getFullYear(), t.getMonth(), Math.min(D, dimOf(t.getFullYear(), t.getMonth()+1)));
-  if(thisP>=new Date(t.getFullYear(),t.getMonth(),t.getDate())) return {y:thisP.getFullYear(), m:thisP.getMonth()+1};
-  var d=new Date(t.getFullYear(), t.getMonth()+1, 1);
-  return {y:d.getFullYear(), m:d.getMonth()+1};
+  var t=new Date(), y=t.getFullYear(), m=t.getMonth()+1, js=activeJobs();
+  var ds=js.length?js.map(function(j){ return j.payday; }):[clamp(state.settings.payday||25,1,31)];
+  if(ds.some(function(D){ return Math.min(D,dimOf(y,m))>=t.getDate(); })) return {y:y,m:m};
+  return shiftMonth({y:y,m:m},1);
 }
 function shiftMonth(p,n){
   var d=new Date(p.y, p.m-1+n, 1);
   return {y:d.getFullYear(), m:d.getMonth()+1};
 }
-/* 급여일 기준 정산 기간: 지난달 급여일 ~ 이번달 급여일 전날 */
+/* y년 m월에 받는 급여가 언제 일한 것인지. 기본은 지난달 1일~말일(12월에 일하면 1월 급여일에 받음) */
 function payoutWindow(job, y, m){
   var D=clamp(job?(job.payday||state.settings.payday):(state.settings.payday||25),1,31);
-  var pday=new Date(y, m-1, Math.min(D, dimOf(y,m)));
-  if(job && (job.payTerm==='prev'||job.payTerm==='this')){      /* 달 단위로 계산해서 주는 곳 */
-    var w=job.payTerm==='prev'?shiftMonth({y:y,m:m},-1):{y:y,m:m}, mw=monthWindow(w.y,w.m);
+  var pday=new Date(y, m-1, Math.min(D, dimOf(y,m))), term=job?job.payTerm:'prev';
+  if(term!=='cut'){
+    var w=term==='this'?{y:y,m:m}:shiftMonth({y:y,m:m},-1), mw=monthWindow(w.y,w.m);
     return {start:mw.start, end:mw.end, payout:ymd(pday), D:D};
   }
-  var prevM=new Date(y, m-2, 1);
-  var prev=new Date(prevM.getFullYear(), prevM.getMonth(), Math.min(D, dimOf(prevM.getFullYear(),prevM.getMonth()+1)));
-  return {start:ymd(prev), end:ymd(new Date(pday.getFullYear(),pday.getMonth(),pday.getDate()-1)), payout:ymd(pday), D:D};
+  var pm=shiftMonth({y:y,m:m},-1);
+  return {start:ymd(new Date(pm.y, pm.m-1, Math.min(D, dimOf(pm.y,pm.m)))), end:addDays(ymd(pday),-1), payout:ymd(pday), D:D};
+}
+/* 그날 일한 급여를 받는 날 */
+function payoutForDate(job, ds){
+  var y=Number(ds.slice(0,4)), m=Number(ds.slice(5,7)), p={y:y,m:m};
+  if(job.payTerm==='cut' ? Number(ds.slice(8))>=Math.min(job.payday,dimOf(y,m)) : job.payTerm!=='this') p=shiftMonth(p,1);
+  return payoutWindow(job,p.y,p.m).payout;
+}
+/* 이 기간에 일한 급여를 받는 날. 한 번에 받지 않으면 '' */
+function payoutOfWin(job, win){
+  if(!job) return '';
+  var a=payoutForDate(job,win.start);
+  return a===payoutForDate(job,win.end)?a:'';
+}
+function dayText(ds){ return Number(ds.slice(5,7))+'월 '+Number(ds.slice(8))+'일'; }
+/* 일한 기간을 짧게: 한 달이면 '12월', 아니면 '12/10~1/9' */
+function workText(win){
+  function md(ds){ return Number(ds.slice(5,7))+'/'+Number(ds.slice(8)); }
+  var y=Number(win.start.slice(0,4)), m=Number(win.start.slice(5,7)), w=monthWindow(y,m);
+  return w.start===win.start&&w.end===win.end?m+'월':md(win.start)+'~'+md(win.end);
+}
+/* 급여일 설정을 말로: '다음 달 10일', '그달 말일', '매월 10일' */
+function termText(job){
+  return (job.payTerm==='this'?'그달 ':job.payTerm==='cut'?'매월 ':'다음 달 ')+(job.payday===31?'말일':job.payday+'일');
+}
+/* 금액 아래에 적는 급여일. 나눠 받는 알바가 섞이면 비운다 */
+function payDates(groups){
+  var ds=[], split=false;
+  groups.forEach(function(g){
+    if(!g.job||!(g.minutes||g.net)) return;
+    var d=payoutOfWin(g.job,g.win); if(!d){ split=true; return; }
+    if(ds.indexOf(d)<0) ds.push(d);
+  });
+  if(split||!ds.length) return '';
+  return '급여일 '+(ds.length>3?'알바마다 달라요':ds.sort().map(dayText).join(' · '));
 }
 function monthWindow(y,m){
   return {start:ymd(new Date(y,m-1,1)), end:ymd(new Date(y,m-1,dimOf(y,m))), payout:''};
@@ -1749,11 +1789,12 @@ function svg(name){
 function pbar(){
   if(isPaydayMode()){
     var pm=shiftMonth({y:ui.y,m:ui.m}, ui.payOffset);
-    var label=pm.m+'월 급여';
-    var sub=state.settings.basis==='payday'?'알바별 급여일 기준':'';
+    var label=pm.m+'월에 받는 급여';
+    var ws=[]; (activeJobs().length?activeJobs():[null]).forEach(function(j){ var w=workText(payoutWindow(j,pm.y,pm.m)); if(ws.indexOf(w)<0) ws.push(w); });
+    var sub=ws.length===1?ws[0]+'에 일한 급여':'일한 달은 알바마다 달라요';
     return '<div class="pbar">'
       + '<button class="nav" data-act="prevPeriod" aria-label="이전 급여">'+svg('chevL')+'</button>'
-      + '<div class="lbl">'+label+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')
+      + '<div class="lbl">'+label+'<small>'+sub+'</small></div>'
       + '<button class="nav" data-act="nextPeriod" aria-label="다음 급여">'+svg('chevR')+'</button>'
       + (periodIsNow()?'':'<button class="reset" data-act="nowPeriod">이번 급여</button>')
       + '</div>';
@@ -1783,13 +1824,12 @@ function viewHome(){
   var hasAny=hasJobs||!!sGroup;
   var hasFixed=activeJobs().some(function(j){ return j.mode!=='flex'; });
   var showPlan=state.settings.showPlan;
-  var cur=!isPaydayMode() && (function(){var n=new Date();return ui.y===n.getFullYear()&&ui.m===n.getMonth()+1;})();
-  var heroLabel = isPaydayMode() ? (shiftMonth({y:ui.y,m:ui.m},ui.payOffset).m+'월 급여 예상')
-    : (cur?'이번 달 예상 실수령':(ui.m+'월 예상 실수령'));
+  var heroLabel = isPaydayMode() ? (shiftMonth({y:ui.y,m:ui.m},ui.payOffset).m+'월에 받는 급여 예상') : (ui.m+'월에 일한 급여 예상');
   var h='';
   h+='<div class="view">';
   h+=pbar();
   h+=autoCheckCard();
+  h+=termCard();
   h+=minWageCard();
   h+='<div class="cols'+(hasAny?'':' one')+'"><div>';
   /* 히어로 */
@@ -1803,6 +1843,8 @@ function viewHome(){
   }else{
     h+='<div class="hero-amt" id="heroAmt" data-amt="'+t.net+'">'+won(t.net)+'</div>';
     h+='<div class="hero-sub">세전 '+won(t.gross)+' · 공제 '+won(t.ded)+'</div>';
+    var pds=payDates(groups);
+    if(pds) h+='<div class="hero-pay">'+pds+'</div>';
     var meta='';
     if(t.logCount) meta+='<span><b>'+t.days+'일</b> 근무</span><span class="sp"></span><span><b>'+durLabel(t.logMinutes)+'</b></span>';
     if(showPlan&&t.planDays>0) meta+=(meta?'<span class="sp"></span>':'')+'<span>예정 <b>'+t.planDays+'일</b>'+(t.logCount?' 포함':'')+'</span>';
@@ -1857,7 +1899,8 @@ function viewHome(){
       else if(d.tax==='3.3') bits.push('3.3%');
       h+='<div class="jc-sub">'+bits.map(function(b){return '<span>'+b+'</span>';}).join('<span class="dotsep">·</span>')+'</div>';
       if(d.memo) h+='<div class="jc-memo">'+esc(d.memo)+'</div>';
-      h+='<div class="jc-sched">'+svg('cal')+'<span>'+esc(jobSchedLine(d))+'</span></div>';
+      var pd=payoutOfWin(d,g.win);
+      h+='<div class="jc-sched">'+svg('cal')+'<span>'+esc(jobSchedLine(d))+'</span><span class="dotsep">·</span><span style="flex:none">'+(pd?(isPaydayMode()?workText(g.win)+' 근무 · ':'')+dayText(pd):termText(d))+' 지급</span></div>';
       h+='</button>';
     });
     var orphan=groups.filter(function(g){return !g.job && !g.short && g.logCount;})[0];
@@ -1942,10 +1985,9 @@ function schedLabel(job){
 function jobSchedLine(job){
   if(!job) return '';
   if(job.archived){
-    return (job.endDate?('퇴사 '+job.endDate.slice(2).replace(/-/g,'.')):'퇴사 처리')+' · 매월 '+job.payday+'일 지급';
+    return (job.endDate?('퇴사 '+job.endDate.slice(2).replace(/-/g,'.')):'퇴사 처리');
   }
-  var head=job.mode==='flex' ? (schedLabel(job)||'유동 근무') : (schedLabel(job)||'고정 일정 없음');
-  return head+' · 매월 '+job.payday+'일 지급';
+  return job.mode==='flex' ? (schedLabel(job)||'유동 근무') : (schedLabel(job)||'고정 일정 없음');
 }
 
 /* ================= 렌더 ================= */
@@ -2040,7 +2082,7 @@ function payCard(){
     var n=dayDiff(today,x.date), d=parseYmd(x.date), tag, cls;
     if(x.rec){ tag='받음'; cls='ok'; } else if(n<0){ tag='확인'; cls='ask'; } else { tag=n===0?'오늘':'D-'+n; cls=n<=3?'near':''; }
     h+='<button class="payrow" data-act="payOpen" data-id="'+esc(x.job.id)+'" data-ym="'+x.ym+'"><span class="dd '+cls+'">'+tag+'</span>'
-      +'<span class="m"><span class="n" style="display:block">'+esc(x.job.name)+'</span><span class="t">'+(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD[d.getDay()]+')'+(!x.rec&&n<0?' · 들어왔나요?':'')+'</span></span>';
+      +'<span class="m"><span class="n" style="display:block">'+esc(x.job.name)+'</span><span class="t">'+workText(x.win)+' 근무 · '+(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD[d.getDay()]+')'+(!x.rec&&n<0?' · 들어왔나요?':'')+'</span></span>';
     if(x.rec){ var df=x.rec.amount-x.g.net; h+='<span class="a">'+won(x.rec.amount)+(df?'<small class="'+(df<0?'lo':'hi')+'">'+(df<0?'-':'+')+won(Math.abs(df))+'</small>':'<small>예상과 같음</small>')+'</span>'; }
     else h+='<span class="a">'+won(x.g.net)+'<small>예상</small></span>';
     h+='</button>';
@@ -2049,9 +2091,9 @@ function payCard(){
 }
 function sheetPay(jobId,ym){
   var job=jobById(jobId); if(!job) return;
-  var x=payoutOf(job,ym), g=x.g, p=ym.split('-').map(Number), r=x.rec;
+  var x=payoutOf(job,ym), g=x.g, p=ym.split('-').map(Number), r=x.rec;      /* ym은 받는 달 */
   ui.draft={kind:'pay',jobId:jobId,ym:ym,net:g.net};
-  var h='<div class="navsheet"><button class="icon-btn" data-act="payNav" data-id="-1" aria-label="이전 급여">'+svg('chevL')+'</button><div class="c">'+p[0]+'년 '+p[1]+'월 급여<small>'+dotDate(x.win.start)+' ~ '+dotDate(x.win.end)+' 근무</small></div><button class="icon-btn" data-act="payNav" data-id="1" aria-label="다음 급여">'+svg('chevR')+'</button></div>';
+  var h='<div class="navsheet"><button class="icon-btn" data-act="payNav" data-id="-1" aria-label="이전 급여">'+svg('chevL')+'</button><div class="c">'+workText(x.win)+'에 일한 급여<small>'+p[0]+'년 '+dayText(x.date)+' 지급</small></div><button class="icon-btn" data-act="payNav" data-id="1" aria-label="다음 급여">'+svg('chevR')+'</button></div>';
   h+='<div class="card" style="border:0;padding:0">';
   h+='<div class="amt-row"><span class="k">근무</span><span class="v">'+(g.days+g.planDays)+'일 · '+durLabel(g.minutes)+'</span></div>';
   h+='<div class="amt-row"><span class="k">세전</span><span class="v">'+won(g.gross)+'</span></div>';
@@ -2098,6 +2140,21 @@ function weekCard(){
   });
   if(!rows) return '';
   return '<div class="sec"><h3>이번 주</h3><span class="extra">'+ws.slice(5).replace('-','/')+' ~ '+win.end.slice(5).replace('-','/')+'</span></div><div class="card">'+rows+'</div>';
+}
+
+/* ================= 급여일 계산이 바뀐 것을 한 번 알림 ================= */
+function termCard(){
+  if(!state.settings.termNote) return '';
+  var js=activeJobs(); if(!js.length) return '';
+  var h='<section class="mw"><div class="t">급여일 계산이 바뀌었어요</div>';
+  js.forEach(function(j){ h+='<div class="mw-r"><div class="m"><b>'+esc(j.name)+'</b>'+termExample(j)+'</div><button class="btn btn-soft" data-act="editJob" data-id="'+esc(j.id)+'">바꾸기</button></div>'; });
+  return h+'<button class="btn btn-primary" style="margin-top:12px" data-act="termOk">맞아요</button></section>';
+}
+/* 이번 달을 예로: '12월에 일한 급여는 1월 10일에 받아요' */
+function termExample(job){
+  var n=new Date(), y=n.getFullYear(), m=n.getMonth()+1, win=monthWindow(y,m);
+  if(job.payTerm==='cut'){ var p=shiftMonth({y:y,m:m},1); win=payoutWindow(job,p.y,p.m); }
+  return workText(win)+'에 일한 급여는 '+dayText(payoutForDate(job,win.start))+'에 받아요';
 }
 
 /* ================= 최저시급보다 낮아지는 알바 ================= */
@@ -2163,9 +2220,10 @@ function viewStats(){
       per[k].net+=g.net; per[k].min+=g.minutes; per[k].days+=g.days+g.planDays;
     });
   });
-  var h='<div class="view"><div class="pbar"><button class="nav" data-act="yearNav" data-id="-1" aria-label="이전 해">'+svg('chevL')+'</button><div class="lbl">'+y+'년</div><button class="nav" data-act="yearNav" data-id="1" aria-label="다음 해">'+svg('chevR')+'</button>'
+  var h='<div class="view"><div class="pbar"><button class="nav" data-act="yearNav" data-id="-1" aria-label="이전 해">'+svg('chevL')+'</button><div class="lbl">'+y+'년<small>일한 달 기준</small></div><button class="nav" data-act="yearNav" data-id="1" aria-label="다음 해">'+svg('chevR')+'</button>'
     +(y!==now.getFullYear()?'<button class="reset" data-act="yearNow">올해</button>':'')+'</div>';
-  if(!tot.min&&!tot.net){
+  var ps=state.pays.filter(function(p){ return p.date.slice(0,4)===String(y)&&!!jobById(p.jobId); }).sort(function(a,b){ return a.date<b.date?1:-1; });
+  if(!tot.min&&!tot.net&&!ps.length){
     return h+'<div class="card" style="margin-top:10px"><div class="empty"><div class="ico">'+svg('chart')+'</div><div class="t">'+y+'년 기록이 없어요</div><div class="btn-row" style="justify-content:center"><button class="btn btn-soft btn-sm" data-act="tab" data-id="clock">출퇴근 기록하기</button></div></div></div></div>';
   }
   var mx=niceMax(Math.max.apply(null,ms.map(function(x){ return x.t.net; }))), cur=ms[ui.sm-1], prev=ui.sm>1?ms[ui.sm-2]:monthTotals(y-1,12);
@@ -2174,22 +2232,21 @@ function viewStats(){
     var lp=Math.max(0,Math.min(x.logNet,x.t.net))/mx*100, pp=x.planNet/mx*100;
     h+='<button data-act="statMonth" data-id="'+x.m+'" class="'+(x.m===ui.sm?'on':'')+'" aria-pressed="'+(x.m===ui.sm)+'" aria-label="'+x.m+'월 '+won(x.t.net)+'">'+(pp>0?'<i class="b pl" style="height:'+pp+'%"></i>':'')+'<i class="b" style="height:'+lp+'%"></i><span class="x">'+x.m+'</span></button>';
   });
-  h+='</div></div><div class="mdet"><div class="m"><div class="t">'+ui.sm+'월 · '+(cur.t.days+cur.t.planDays)+'일 '+durLabel(cur.t.minutes)+(cur.planNet?' · 예정 포함':'')+'</div><div class="a">'+won(cur.t.net)+'</div>'
-    +(prev.t.net||cur.t.net?'<div class="c">'+(prev.t.net?'지난달보다 '+signWon(cur.t.net-prev.t.net):'지난달 기록 없음')+'</div>':'')+'</div><button class="btn btn-soft btn-sm" data-act="statGo">자세히</button></div></div>';
+  h+='</div></div><div class="mdet"><div class="m"><div class="t">'+ui.sm+'월 근무 · '+(cur.t.days+cur.t.planDays)+'일 '+durLabel(cur.t.minutes)+(cur.planNet?' · 예정 포함':'')+'</div><div class="a">'+won(cur.t.net)+'</div>'
+    +(prev.t.net||cur.t.net?'<div class="c">'+(prev.t.net?'지난달보다 '+signWon(cur.t.net-prev.t.net):'지난달 기록 없음')+'</div>':'')+(payDates(cur.gs)?'<div class="c">'+payDates(cur.gs)+'</div>':'')+'</div><button class="btn btn-soft btn-sm" data-act="statGo">자세히</button></div></div>';
   h+='<div class="tiles"><div class="tile"><div class="k">실수령 합계</div><div class="v">'+won(tot.net)+'</div></div><div class="tile"><div class="k">근무</div><div class="v">'+durLabel(tot.min)+'</div></div><div class="tile"><div class="k">근무한 날</div><div class="v">'+comma(tot.days)+'일</div></div><div class="tile"><div class="k">시간당 세전</div><div class="v">'+won(tot.min?tot.gross/(tot.min/60):0)+'</div></div></div>';
   h+='</div><div>';
   var ks=Object.keys(per).sort(function(a,b){ return per[b].net-per[a].net; }), top=ks.length?Math.max(1,per[ks[0]].net):1;
-  h+='<div class="sec"><h3>알바별</h3></div><div class="card">'+ks.map(function(k){ var p=per[k]; return '<div class="share-r"><div class="h"><span class="n">'+esc(p.name)+'</span><span class="a">'+won(p.net)+'</span></div><div class="bar"><i style="width:'+Math.max(1,p.net/top*100)+'%;background:'+p.color+'"></i></div><div class="s">'+p.days+'일 · '+durLabel(p.min)+(tot.net>0?' · '+Math.round(p.net/tot.net*100)+'%':'')+'</div></div>'; }).join('')+'</div>';
+  if(ks.length) h+='<div class="sec"><h3>알바별</h3></div><div class="card">'+ks.map(function(k){ var p=per[k]; return '<div class="share-r"><div class="h"><span class="n">'+esc(p.name)+'</span><span class="a">'+won(p.net)+'</span></div><div class="bar"><i style="width:'+Math.max(1,p.net/top*100)+'%;background:'+p.color+'"></i></div><div class="s">'+p.days+'일 · '+durLabel(p.min)+(tot.net>0?' · '+Math.round(p.net/tot.net*100)+'%':'')+'</div></div>'; }).join('')+'</div>';
   if(tot.t33||tot.ins){
     h+='<div class="sec"><h3>떼인 돈</h3></div><div class="card">';
     if(tot.t33) h+='<div class="amt-row"><span class="k">3.3% 세금</span><span class="v">'+won(tot.t33)+'</span></div>';
     if(tot.ins) h+='<div class="amt-row"><span class="k">4대보험</span><span class="v">'+won(tot.ins)+'</span></div>';
     h+='</div>'+(tot.t33?'<div class="note">3.3% 세금은 다음 해 5월 종합소득세 신고 때 돌려받을 수도 있어요.</div>':'');
   }
-  var ps=state.pays.filter(function(p){ return p.ym.slice(0,4)===String(y); }).sort(function(a,b){ return a.date<b.date?1:-1; });
   if(ps.length){
-    h+='<div class="sec"><h3>받은 급여</h3><span class="extra">'+won(ps.reduce(function(s,p){ return s+p.amount; },0))+'</span></div><div class="card">';
-    ps.forEach(function(p){ var j=jobById(p.jobId); if(!j) return; h+='<button class="payrow" data-act="payOpen" data-id="'+esc(p.jobId)+'" data-ym="'+p.ym+'"><span class="m"><span class="n" style="display:block">'+esc(j.name)+'</span><span class="t">'+dotDate(p.date)+(p.memo?' · '+esc(p.memo):'')+'</span></span><span class="a">'+won(p.amount)+'</span></button>'; });
+    h+='<div class="sec"><h3>'+y+'년에 받은 급여</h3><span class="extra">'+won(ps.reduce(function(s,p){ return s+p.amount; },0))+'</span></div><div class="card">';
+    ps.forEach(function(p){ var j=jobById(p.jobId); if(!j) return; h+='<button class="payrow" data-act="payOpen" data-id="'+esc(p.jobId)+'" data-ym="'+p.ym+'"><span class="m"><span class="n" style="display:block">'+esc(j.name)+'</span><span class="t">'+dotDate(p.date)+' · '+workText(payoutOf(j,p.ym).win)+' 근무'+(p.memo?' · '+esc(p.memo):'')+'</span></span><span class="a">'+won(p.amount)+'</span></button>'; });
     h+='</div>';
   }
   return h+'</div></div></div>';
@@ -2211,7 +2268,7 @@ function saveFile(name,mime,text,done){
   }
   down();
 }
-function periodLabel(){ if(isPaydayMode()){ var pm=shiftMonth({y:ui.y,m:ui.m},ui.payOffset); return pm.y+'년 '+pm.m+'월 급여'; } return ui.y+'년 '+ui.m+'월'; }
+function periodLabel(){ if(isPaydayMode()){ var pm=shiftMonth({y:ui.y,m:ui.m},ui.payOffset); return pm.y+'년 '+pm.m+'월 지급'; } return ui.y+'년 '+ui.m+'월'; }
 function stmtGroups(key){ return buildGroups().filter(function(g){ return g.logCount && (key==='all' || (g.job?g.job.id===key:(g.short&&key===SHORT_ID))); }); }
 function stmtRows(g){
   return (g.short?g.logs:state.logs.filter(function(l){ return (g.job?l.jobId===g.job.id:(!l.short&&!jobById(l.jobId)))&&l.date>=g.win.start&&l.date<=g.win.end; }).sort(function(a,b){ return a.date===b.date?(hhmmToMin(a.start)-hhmmToMin(b.start)):(a.date<b.date?-1:1); }))
@@ -2219,10 +2276,12 @@ function stmtRows(g){
 }
 function gName(g){ return g.job?g.job.name:(g.short?'단기 알바':'알바 미지정'); }
 /* 기록만으로 낸 합계 (예정 근무는 넣지 않는다) */
+function stmtWhen(g){ var w=workText(g.win); return g.win.start.slice(0,4)+'년 '+w+' 근무'; }
+function stmtPayday(g){ var d=payoutOfWin(g.job,g.win); return d?'급여일 '+dotDate(d):''; }
 function stmtSum(g){ return g.job?calcGroup(g.job,g.win,false):g; }
 function stmtText(key,money){
   return stmtGroups(key).map(function(g){
-    var q=stmtSum(g), t='['+gName(g)+'] '+periodLabel()+'\n'+q.days+'일 · '+durLabel(q.logMinutes)+'\n\n';
+    var q=stmtSum(g), t='['+gName(g)+'] '+stmtWhen(g)+'\n'+q.days+'일 · '+durLabel(q.logMinutes)+(money&&stmtPayday(g)?'\n'+stmtPayday(g):'')+'\n\n';
     t+=stmtRows(g).map(function(r){ var d=parseYmd(r.l.date), n=shiftRange(r.l.start,r.l.end); return (d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+') '+r.l.start+'~'+(n&&n.next?'다음 날 ':'')+r.l.end+' · '+durLabel(r.c.netMin)+(r.c.breakMin?' (휴게 '+r.c.breakMin+'분)':'')+(money?' · '+won(shiftPay(r.c)):'')+(g.short&&r.l.name?' · '+r.l.name:''); }).join('\n');
     if(money){
       t+='\n\n기본급 '+won(q.base)+(q.weekly?'\n주휴수당 '+won(q.weekly):'')+(q.night?'\n야간수당 '+won(q.night):'')+(q.over?'\n연장수당 '+won(q.over):'')+(q.holiday?'\n휴일수당 '+won(q.holiday):'')+'\n세전 '+won(q.gross)+(q.ded.total?'\n공제 -'+won(q.ded.total)+' ('+q.ded.label+')':'')+(q.extra?'\n추가 금액 '+signWon(q.extra):'')+'\n실수령 '+won(q.net);
@@ -2248,15 +2307,15 @@ function copyText(t){
 }
 function stmtCsv(){
   function q(v){ v=String(v===null||v===undefined?'':v); if(/^[=+\-@]/.test(v)&&!/^-?[\d.]+$/.test(v)) v="'"+v; return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
-  var out=[['날짜','요일','알바','출근','퇴근','휴게(분)','근무 시간','시급','세전','추가 금액','메모']];
-  stmtGroups(ui.draft.key).forEach(function(g){ stmtRows(g).forEach(function(r){ out.push([r.l.date,WD[parseYmd(r.l.date).getDay()],g.short?(r.l.name||'단기 알바'):gName(g),r.l.start,r.l.end,r.c.breakMin,(r.c.netMin/60).toFixed(2),Math.round(r.c.wage),shiftPay(r.c),r.l.extra||0,r.l.memo||'']); }); });
+  var out=[['날짜','요일','알바','출근','퇴근','휴게(분)','근무 시간','시급','세전','추가 금액','메모','급여일']];
+  stmtGroups(ui.draft.key).forEach(function(g){ stmtRows(g).forEach(function(r){ out.push([r.l.date,WD[parseYmd(r.l.date).getDay()],g.short?(r.l.name||'단기 알바'):gName(g),r.l.start,r.l.end,r.c.breakMin,(r.c.netMin/60).toFixed(2),Math.round(r.c.wage),shiftPay(r.c),r.l.extra||0,r.l.memo||'',g.job?payoutForDate(g.job,r.l.date):'']); }); });
   saveFile('알바로그-'+periodLabel().replace(/ /g,'')+'.csv','text/csv;charset=utf-8','\ufeff'+out.map(function(r){ return r.map(q).join(','); }).join('\r\n'),function(){ toast('CSV 파일을 만들었어요'); });
 }
 function stmtPrint(){
   var money=ui.draft.money, h='';
   stmtGroups(ui.draft.key).forEach(function(g){
     var q=stmtSum(g);
-    h+='<h1>'+esc(gName(g))+' 근무 내역</h1><p>'+periodLabel()+' · '+q.days+'일 · '+durLabel(q.logMinutes)+'</p><table><tr><th>날짜</th><th>출근</th><th>퇴근</th><th class="r">휴게</th><th class="r">근무</th>'+(money?'<th class="r">세전</th>':'')+'</tr>'
+    h+='<h1>'+esc(gName(g))+' 근무 내역</h1><p>'+stmtWhen(g)+' · '+q.days+'일 · '+durLabel(q.logMinutes)+(money&&stmtPayday(g)?' · '+stmtPayday(g):'')+'</p><table><tr><th>날짜</th><th>출근</th><th>퇴근</th><th class="r">휴게</th><th class="r">근무</th>'+(money?'<th class="r">세전</th>':'')+'</tr>'
       +stmtRows(g).map(function(r){ return '<tr><td>'+koDate(r.l.date)+(g.short&&r.l.name?' '+esc(r.l.name):'')+'</td><td>'+r.l.start+'</td><td>'+r.l.end+'</td><td class="r">'+(r.c.breakMin?r.c.breakMin+'분':'')+'</td><td class="r">'+durLabel(r.c.netMin)+'</td>'+(money?'<td class="r">'+won(shiftPay(r.c))+'</td>':'')+'</tr>'; }).join('')+'</table>';
     if(money) h+='<table>'+[['기본급',q.base],['주휴수당',q.weekly],['야간수당',q.night],['연장수당',q.over],['휴일수당',q.holiday],['세전',q.gross],['공제',-q.ded.total],['추가 금액',q.extra],['실수령',q.net]].filter(function(x){ return x[1]; }).map(function(x){ return '<tr><td>'+x[0]+'</td><td class="r">'+won(x[1])+'</td></tr>'; }).join('')+'</table>';
   });
@@ -2594,7 +2653,7 @@ function viewJobs(){
   var act=activeJobs(), arch=archivedJobs();
   var h='<div class="view">';
   h+='<div class="cols"><div>';
-  h+='<div class="sec" style="margin-top:14px"><h3>내 알바</h3><span class="extra">'+act.length+'개'+(arch.length?' · 퇴사 '+arch.length:'')+(isPaydayMode()?' · 급여일 기준':'')+'</span></div>';
+  h+='<div class="sec" style="margin-top:14px"><h3>내 알바</h3><span class="extra">'+act.length+'개'+(arch.length?' · 퇴사 '+arch.length:'')+(isPaydayMode()?' · '+shiftMonth({y:ui.y,m:ui.m},ui.payOffset).m+'월 급여':'')+'</span></div>';
   if(!act.length){
     h+='<div class="card"><div class="empty"><div class="ico">'+svg('bag')+'</div><div class="t">'+(arch.length?'근무 중인 알바가 없어요':'등록된 알바가 없어요')+'</div><div class="d">'+(arch.length?'퇴사한 알바는 아래에서 다시 복구할 수 있어요. 새 알바를 등록하면 출퇴근과 급여를 다시 계산해 드려요.':'알바를 등록하면 시급·주휴·야간·공제로 급여를 계산하고 출퇴근을 기록할 수 있어요.')+'</div><div class="btn-row"><button class="btn btn-soft btn-sm" data-act="newJob">알바 추가</button></div></div></div>';
   }else{
@@ -2612,10 +2671,11 @@ function viewJobs(){
       if(j.over) bits.push('연장');
       if(j.holiday) bits.push('휴일');
       bits.push(j.tax==='ins'?'4대보험':(j.tax==='3.3'?'3.3%':'공제 없음'));
+      var br=j.breakType==='none'?'휴게 없음':(j.breakType==='auto'?'휴게 자동':(j.breakType==='custom'?'휴게 '+j.breakCustom+'분':'휴게 '+j.breakType+'분'));
+      bits.push(esc(br));
       h+='<div class="jc-sub" style="color:var(--ink2)">'+bits.map(function(b){return '<span>'+b+'</span>';}).join('<span class="dotsep">·</span>')+'</div>';
       var sc=jobSchedLine(j);
-      var br=j.breakType==='none'?'휴게 없음':(j.breakType==='auto'?'휴게 자동':(j.breakType==='custom'?'휴게 '+j.breakCustom+'분':'휴게 '+j.breakType+'분'));
-      h+='<div class="jc-sched"><span>'+esc(sc)+'</span><span class="dotsep">·</span><span style="flex:none">'+esc(br)+'</span></div>';
+      h+='<div class="jc-sched"><span>'+esc(sc)+'</span><span class="dotsep">·</span><span style="flex:none">'+termText(j)+' 지급</span></div>';
       h+='</button>';
     });
     h+='<div class="btn-row"><button class="btn btn-ghost" data-act="newJob">'+svg('plus')+'알바 추가</button></div>';
@@ -2822,7 +2882,7 @@ function sheetJob(id){
     weekdays:j.weekdays.slice(),startTime:j.startTime,endTime:j.endTime,
     defaultStart:j.defaultStart||'',defaultEnd:j.defaultEnd||'',payday:j.payday
   }:{
-    id:'',name:'',memo:'',wageType:'min',entries:[{from:'',wage:minWageAt(todayStr())}],weekly:true,night:false,holiday:false,over:false,payTerm:'payday',insAuto:true,color:state.jobs.length%6,startDate:'',
+    id:'',name:'',memo:'',wageType:'min',entries:[{from:'',wage:minWageAt(todayStr())}],weekly:true,night:false,holiday:false,over:false,payTerm:'prev',insAuto:true,color:state.jobs.length%6,startDate:'',
     tax:'none',ins:JSON.parse(JSON.stringify(INS_DEFAULT)),breakType:'none',breakCustom:60,
     mode:'fixed',weekdays:[],startTime:'',endTime:'',defaultStart:'',defaultEnd:'',payday:clamp(state.settings.payday||25,1,31)
   };
@@ -2836,11 +2896,10 @@ function sheetJob(id){
     +'<button data-act="jobWageType" data-v="min" class="'+(d.wageType==='min'?'on':'')+'">최저시급</button>'
     +'<button data-act="jobWageType" data-v="custom" class="'+(d.wageType!=='min'?'on':'')+'">직접 정한 시급</button>'
     +'</div><div id="jWageBox">'+wageBoxHTML(d)+'</div></div>';
-  h+='<div class="f"><div class="f-label">월급 날짜</div><select class="in" id="jPayday">';
+  h+='<div class="f"><div class="f-label">급여일</div><select class="in" id="jPayday">';
   for(var dd=1;dd<=31;dd++) h+='<option value="'+dd+'"'+(d.payday===dd?' selected':'')+'>매월 '+dd+'일'+(dd===31?' (없는 달은 말일)':'')+'</option>';
-  h+='</select></div>';
-  h+='<div class="f"><div class="f-label">급여일에 받는 돈</div><select class="in" id="jTerm">'
-    +[['payday','지난 급여일부터 급여일 전날까지 일한 돈'],['prev','지난달 1일부터 말일까지 일한 돈'],['this','그달 1일부터 말일까지 일한 돈']].map(function(o){ return '<option value="'+o[0]+'"'+(d.payTerm===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>';
+  h+='</select><select class="in" id="jTerm" aria-label="받는 달" style="margin-top:8px">'
+    +[['prev','일한 다음 달에 받아요'],['this','일한 그달에 받아요'],['cut','지난 급여일부터 전날까지 일한 돈을 받아요']].map(function(o){ return '<option value="'+o[0]+'"'+(d.payTerm===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select><div class="note" id="jTermEx">'+termExample(d)+'</div></div>';
 
   h+='<div class="hr"></div>';
   h+='<div class="f"><div class="f-label">근무 형태</div><div class="seg" id="jModeSeg">'
@@ -3052,9 +3111,10 @@ function saveJob(){
   commitJob(job);
 }
 function commitJob(job){
-  var idx=-1;
+  var idx=-1, wasNow=isPaydayMode()&&periodIsNow();
   for(var i=0;i<state.jobs.length;i++){ if(state.jobs[i].id===job.id) idx=i; }
   if(idx>=0) state.jobs[idx]=job; else state.jobs.push(job);
+  if(wasNow){ var np=nextPayoutMonth(); ui.payOffset=0; ui.y=np.y; ui.m=np.m; }      /* 급여일이 바뀌면 보던 '이번 급여'도 따라간다 */
   var autoMade=autoCompletePass();   /* 방금 넣은 일정으로 지나간 근무 바로 채우기 */
   save(); closeSheet(); lastHeroAmt=null; render();
   if(autoMade.length) toast('지난 예정 근무 '+autoMade.length+'건을 근무 완료로 기록했어요');
@@ -3607,7 +3667,7 @@ function sheetJobDetail(id){
   var win=isPaydayMode()?payoutWindow(j, shiftMonth({y:ui.y,m:ui.m},ui.payOffset).y, shiftMonth({y:ui.y,m:ui.m},ui.payOffset).m) : monthWindow(ui.y,ui.m);
   var g=calcGroup(j,win,state.settings.showPlan), stm='';
   var h='';
-  h+='<div class="sec" style="margin:2px 0 4px"><h3>'+win.start.slice(5).replace('-','/')+' ~ '+win.end.slice(5).replace('-','/')+(win.payout?' · '+win.payout.slice(5).replace('-','/')+' 지급':'')+'</h3></div>';
+  h+='<div class="sec" style="margin:2px 0 4px"><h3>'+workText(win)+'에 일한 급여'+(payoutOfWin(j,win)?' · '+dayText(payoutOfWin(j,win))+' 지급':'')+'</h3></div>';
   h+='<div class="card" style="border:0;padding:0">';
   h+='<div class="amt-row"><span class="k">근무</span><span class="v">'+g.days+'일 · '+durLabel(g.logMinutes)+'</span></div>';
   if(g.planCount) h+='<div class="amt-row"><span class="k">예정 근무</span><span class="v">'+g.planDays+'일 · '+durLabel(g.planMinutes)+'</span></div>';
@@ -3637,7 +3697,7 @@ function sheetJobDetail(id){
   h+='<!--sev-->';
   h+='<div class="detail-row"><span class="k">근무 형태</span><span class="v">'+(j.mode==='flex'?'유동 근무':'고정 근무')+'</span></div>';
   h+='<div class="detail-row"><span class="k">'+(j.mode==='flex'?'기본 근무 시간':'고정 일정')+'</span><span class="v">'+(j.mode==='flex'?(function(){var t=jobDefaultTimes(j);return (t.start&&t.end)?(t.start+'~'+t.end):'정해 두지 않음';})():((schedLabel(j)||'없음').replace(' · 기본','')))+'</span></div>';
-  h+='<div class="detail-row"><span class="k">급여일</span><span class="v">매월 '+j.payday+'일</span></div>';
+  h+='<div class="detail-row"><span class="k">급여일</span><span class="v">'+termText(j)+'</span></div>';
   h+='<div class="detail-row"><span class="k">주휴수당</span><span class="v">'+(j.weekly?'받음':'없음')+'</span></div>';
   h+='<div class="detail-row"><span class="k">야간수당</span><span class="v">'+(j.night?'받음':'없음')+'</span></div>';
   if(g.logCount) stm='<button class="btn btn-soft" style="margin-top:14px" data-act="stmtOpen" data-id="'+esc(j.id)+'">'+svg('share')+'근무 내역 보내기</button>';
@@ -3735,9 +3795,9 @@ function sheetSettings(){
   h+='<div class="f"><div class="f-label">화면</div><div class="seg">'+[['auto','휴대폰 설정대로'],['light','밝게'],['dark','어둡게']].map(function(o){ return '<button data-act="setTheme" data-v="'+o[0]+'" class="'+(state.settings.theme===o[0]?'on':'')+'">'+o[1]+'</button>'; }).join('')+'</div></div>';
   if(!isStandalone()) h+='<div class="f"><button class="btn btn-soft" data-act="installApp">홈 화면에 앱으로 추가</button></div>';
   h+='<div class="f"><div class="f-label">정산 기준</div><div class="seg">'
-    +'<button data-act="setBasis" data-v="month" class="'+(!isPaydayMode()?'on':'')+'">달력 월</button>'
-    +'<button data-act="setBasis" data-v="payday" class="'+(isPaydayMode()?'on':'')+'">급여일 기준</button>'
-    +'</div><div class="note">급여일 기준은 알바마다 그 급여일에 들어오는 돈끼리 묶어요.</div></div>';
+    +'<button data-act="setBasis" data-v="month" class="'+(!isPaydayMode()?'on':'')+'">일한 달</button>'
+    +'<button data-act="setBasis" data-v="payday" class="'+(isPaydayMode()?'on':'')+'">받는 달</button>'
+    +'</div><div class="note">12월에 일해서 1월에 받는 급여를 ‘일한 달’로는 12월, ‘받는 달’로는 1월에 보여줘요.</div></div>';
   h+='<div class="f"><div class="f-label">기본 급여일 <span class="hint">새 알바 기본값</span></div><select class="in" id="setPayday">';
   for(var d=1;d<=31;d++) h+='<option value="'+d+'"'+(state.settings.payday===d?' selected':'')+'>매월 '+d+'일</option>';
   h+='</select></div>';
@@ -3751,14 +3811,14 @@ function sheetSettings(){
   h+='</div>';
   h+='<div class="hr"></div>';
   h+='<div class="f"><div class="f-label">계산 기준</div>'
-    +'<div class="note" style="margin-top:0">· '+minWageLine()+'<br>· 시급이 바뀌면 근무를 시작한 날의 시급으로 계산하고, 지난 기록은 그때 시급 그대로 남아요<br>· 주휴수당: 주 15시간 이상이면 8시간분(주 40시간 기준), 그 주 일요일의 시급으로 계산<br>· 두 달에 걸친 주는 근무 시간을 합쳐서, 일요일이 있는 달에 주휴수당을 넣어요<br>· 야간수당: 22:00~06:00 시급의 0.5배 추가<br>· 연장수당: 하루 8시간이나 주 40시간을 넘은 시간에 0.5배 추가<br>· 휴일근로: 8시간까지 0.5배 추가, 초과분 1배 추가<br>· 4대보험(근로자 부담): 2026년 '+insRateLabel(INS_TABLE[0])+', 2027년 '+insRateLabel(INS_TABLE[1])+' (국민연금 5%·건강보험 3.595%·장기요양은 건강보험료의 13.9%·고용보험 1%)<br>· 3.3%: 소득세 3% + 지방소득세 0.3%<br>· 추가 금액은 공제하지 않고 실수령에 그대로 더해요</div>'
+    +'<div class="note" style="margin-top:0">· '+minWageLine()+'<br>· 시급이 바뀌면 근무를 시작한 날의 시급으로 계산하고, 지난 기록은 그때 시급 그대로 남아요<br>· 주휴수당: 주 15시간 이상이면 8시간분(주 40시간 기준), 그 주 일요일의 시급으로 계산<br>· 두 달에 걸친 주는 근무 시간을 합쳐서, 일요일이 있는 달에 주휴수당을 넣어요<br>· 시급은 일한 날, 4대보험 요율은 일한 달을 따라요. 급여를 다음 해에 받아도 같아요<br>· 야간수당: 22:00~06:00 시급의 0.5배 추가<br>· 연장수당: 하루 8시간이나 주 40시간을 넘은 시간에 0.5배 추가<br>· 휴일근로: 8시간까지 0.5배 추가, 초과분 1배 추가<br>· 4대보험(근로자 부담): 2026년 '+insRateLabel(INS_TABLE[0])+', 2027년 '+insRateLabel(INS_TABLE[1])+' (국민연금 5%·건강보험 3.595%·장기요양은 건강보험료의 13.9%·고용보험 1%)<br>· 3.3%: 소득세 3% + 지방소득세 0.3%<br>· 추가 금액은 공제하지 않고 실수령에 그대로 더해요</div>'
     +'<div class="note">실제 급여명세서와는 사업장 신고·정산 방식에 따라 차이가 날 수 있어요.</div></div>';
   h+='<button class="link-danger" data-act="resetAll">모든 데이터 지우기</button>';
-  h+='<div class="note" style="text-align:center;margin-top:6px">알바로그 5.1</div>';
+  h+='<div class="note" style="text-align:center;margin-top:6px">알바로그 5.2</div>';
   openSheet('설정', h, '');
 }
 function exportData(){
-  var data={v:4, exportedAt:new Date().toISOString(), settings:state.settings, jobs:state.jobs, logs:state.logs, plans:state.plans, pays:state.pays};
+  var data={v:5, exportedAt:new Date().toISOString(), settings:state.settings, jobs:state.jobs, logs:state.logs, plans:state.plans, pays:state.pays};
   saveFile('albalog-backup-'+todayStr()+'.json','application/json',JSON.stringify(data,null,2),function(){
     state.settings.lastBackup=new Date().toISOString(); save();
     if(sheetOpen()&&!ui.draft) sheetSettings(); else render();
@@ -4044,9 +4104,10 @@ function act(name, id, el){
       if(bv==='payday'){ ui.payOffset=0; var np2=nextPayoutMonth(); ui.y=np2.y; ui.m=np2.m; }
       else { var t2=new Date(); ui.y=t2.getFullYear(); ui.m=t2.getMonth()+1; }
       save(); closeSheet(); lastHeroAmt=null; render();
-      toast(bv==='payday'?'급여일 기준으로 정산해요':'달력 월 기준으로 정산해요');
+      toast(bv==='payday'?'받는 달로 모아 보여줘요':'일한 달로 모아 보여줘요');
       break;
     }
+    case 'termOk': state.settings.termNote=false; save(); render(); break;
     case 'exportData': exportData(); break;
     case 'resetAll': resetAll(); break;
   }
@@ -4063,6 +4124,10 @@ document.addEventListener('change', function(e){
   if(t.id==='restoreFile'){
     if(t.files&&t.files[0]) restoreFromFile(t.files[0]);
     t.value='';
+    return;
+  }
+  if(t.id==='jPayday'||t.id==='jTerm'){
+    document.getElementById('jTermEx').textContent=termExample({payday:Number(document.getElementById('jPayday').value),payTerm:document.getElementById('jTerm').value});
     return;
   }
   if(t.id==='setPayday'){
